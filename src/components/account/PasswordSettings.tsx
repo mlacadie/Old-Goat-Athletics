@@ -41,7 +41,7 @@ export default function PasswordSettings({ user }: { user: UserResource }) {
           signOutOfOtherSessions: true,
         })
         reset()
-        setNotice(hasPassword ? 'Password changed. Other devices were signed out.' : 'Password set.')
+        setNotice(`${hasPassword ? 'Password changed' : 'Password set'}. You were signed out on your other devices.`)
       } catch (caught) {
         const message = clerkErrorMessage(caught, 'Couldn’t save that password. Please try again.')
         if (message) setError(message)

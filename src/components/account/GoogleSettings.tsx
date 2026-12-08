@@ -14,6 +14,9 @@ export default function GoogleSettings({ user }: { user: UserResource }) {
   const connectGoogle = useReverification((redirectUrl: string) =>
     user.createExternalAccount({ strategy: 'oauth_google', redirectUrl }),
   )
+  const retryGoogle = useReverification((account: ExternalAccountResource, redirectUrl: string) =>
+    account.reauthorize({ redirectUrl }),
+  )
   const disconnectGoogle = useReverification((account: ExternalAccountResource) => account.destroy())
 
   const google = user.externalAccounts.find((account) => account.provider === 'google')
@@ -30,7 +33,7 @@ export default function GoogleSettings({ user }: { user: UserResource }) {
       try {
         const redirectUrl = window.location.href
         // A connection started earlier but never finished is retried rather than added twice.
-        const account = google ? await google.reauthorize({ redirectUrl }) : await connectGoogle(redirectUrl)
+        const account = google ? await retryGoogle(google, redirectUrl) : await connectGoogle(redirectUrl)
         const googleUrl = account.verification?.externalVerificationRedirectURL
         if (!googleUrl) throw new Error('No Google sign-in link.')
         window.location.assign(googleUrl.href)

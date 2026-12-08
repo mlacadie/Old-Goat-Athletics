@@ -46,15 +46,38 @@ export default function EmailSettings({ user }: { user: UserResource }) {
     event.preventDefault()
     setError(null)
     startTransition(async () => {
+      let address: EmailAddressResource | null = null
       try {
-        const address = await createEmail(newEmail.trim())
+        address = await createEmail(newEmail.trim())
         await address.prepareVerification({ strategy: 'email_code' })
         setPending(address)
         setStep('code')
       } catch (caught) {
+        // Don't leave an address we couldn't send a code to: it would block trying the same email again.
+        await address?.destroy().catch(() => undefined)
         fail(caught, 'Couldn’t send a code to that email. Please try again.')
       }
     })
+  }
+
+  /** Makes the verified address the User's email, in place of the old one. Safe to retry. */
+  const finish = async (verified: EmailAddressResource) => {
+    try {
+      await makePrimary(verified.id)
+    } catch (caught) {
+      fail(caught, `Couldn’t switch your email to ${verified.emailAddress}. Please try again.`)
+      return
+    }
+    if (current && current.id !== verified.id) {
+      // The new address replaces the old one. If Clerk won't remove the old one (e.g. Google
+      // still uses it), it stays as a spare and does no harm.
+      await removeEmail(current).catch(() => undefined)
+    }
+    await user.reload().catch(() => undefined)
+    // The email is already changed in Clerk; if this copy fails, the webhook catches the row up.
+    await syncMyAccount().catch(() => undefined)
+    reset()
+    setNotice(`Your email is now ${verified.emailAddress}.`)
   }
 
   const verify = (event: FormEvent<HTMLFormElement>) => {
@@ -62,27 +85,28 @@ export default function EmailSettings({ user }: { user: UserResource }) {
     if (!pending) return
     setError(null)
     startTransition(async () => {
+      // A code accepted on an earlier try can't be entered again: go straight to finishing.
+      if (pending.verification.status === 'verified') {
+        await finish(pending)
+        return
+      }
+      let verified: EmailAddressResource
       try {
-        const verified = await pending.attemptVerification({ code: code.trim() })
-        if (verified.verification.status !== 'verified') {
-          setError('That code didn’t work. Check it and try again.')
-          return
-        }
-        await makePrimary(verified.id)
-        if (current && current.id !== verified.id) {
-          // The new address replaces the old one. If Clerk won't remove the old one (e.g. Google
-          // still uses it), it stays as a spare and does no harm.
-          await removeEmail(current).catch(() => undefined)
-        }
-        await user.reload()
-        await syncMyAccount()
-        reset()
-        setNotice(`Your email is now ${verified.emailAddress}.`)
+        verified = await pending.attemptVerification({ code: code.trim() })
       } catch (caught) {
         fail(caught, 'That code didn’t work. Check it and try again.')
+        return
       }
+      if (verified.verification.status !== 'verified') {
+        setError('That code didn’t work. Check it and try again.')
+        return
+      }
+      setPending(verified)
+      await finish(verified)
     })
   }
+
+  const codeAccepted = pending?.verification.status === 'verified'
 
   const cancel = () => {
     // Drop the half-added address so it doesn't linger on the account.
@@ -137,23 +161,33 @@ export default function EmailSettings({ user }: { user: UserResource }) {
       {step === 'code' && (
         <Box component="form" onSubmit={verify} noValidate sx={{ mt: 2 }}>
           <Typography sx={{ mb: 1.5, fontSize: '0.9rem' }}>
-            We sent a code to <strong>{pending?.emailAddress}</strong>. Enter it to finish.
+            {codeAccepted ? (
+              <>
+                Code accepted. Press <strong>Finish</strong> to make <strong>{pending?.emailAddress}</strong> your email.
+              </>
+            ) : (
+              <>
+                We sent a code to <strong>{pending?.emailAddress}</strong>. Enter it to finish.
+              </>
+            )}
           </Typography>
-          <TextField
-            label="Code"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            autoComplete="one-time-code"
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-            fullWidth
-            required
-          />
+          {!codeAccepted && (
+            <TextField
+              label="Code"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              autoComplete="one-time-code"
+              slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+              fullWidth
+              required
+            />
+          )}
           <Stack direction="row" spacing={1} sx={{ mt: 2, justifyContent: 'flex-end' }}>
             <Button onClick={cancel} disabled={isSaving} sx={{ color: 'text.secondary' }}>
               Cancel
             </Button>
-            <Button type="submit" variant="contained" disabled={isSaving || !code.trim()}>
-              Verify
+            <Button type="submit" variant="contained" disabled={isSaving || (!codeAccepted && !code.trim())}>
+              {codeAccepted ? 'Finish' : 'Verify'}
             </Button>
           </Stack>
         </Box>

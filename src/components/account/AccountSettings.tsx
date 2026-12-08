@@ -22,11 +22,14 @@ function ProfilePhoto({ user }: { user: UserResource }) {
     startTransition(async () => {
       try {
         await user.setProfileImage({ file })
-        await user.reload()
-        await syncMyAccount()
       } catch (caught) {
         setError(clerkErrorMessage(caught, 'Couldn’t update your photo. Please try again.'))
+        return
       }
+      // The photo is saved in Clerk. If refreshing or copying it fails, the next page load and
+      // the webhook catch up, so neither is reported as a failed save.
+      await user.reload().catch(() => undefined)
+      await syncMyAccount().catch(() => undefined)
     })
   }
 
@@ -83,12 +86,14 @@ function NameForm({ user }: { user: UserResource }) {
     startTransition(async () => {
       try {
         await user.update({ firstName: firstName.trim(), lastName: lastName.trim() })
-        await syncMyAccount()
-        setStatus({ severity: 'success', message: 'Saved.' })
       } catch (caught) {
         const message = clerkErrorMessage(caught, 'Couldn’t save your name. Please try again.')
         if (message) setStatus({ severity: 'error', message })
+        return
       }
+      // The name is saved in Clerk; if this copy fails, the webhook catches the row up.
+      await syncMyAccount().catch(() => undefined)
+      setStatus({ severity: 'success', message: 'Saved.' })
     })
   }
 

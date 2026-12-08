@@ -1,19 +1,25 @@
 'use client'
 
-import { Avatar } from '@mui/material'
+import { Avatar, Skeleton } from '@mui/material'
 import { useUser } from '@clerk/nextjs'
 import { getDisplayName, getInitials } from '../../lib/displayName'
 import { colors } from '../../theme'
 
-/** The signed-in User's profile photo, or their initials if they haven't added one. Decorative: label the control around it. */
+/**
+ * The signed-in User's profile photo, or their initials if they haven't added one. A plain circle
+ * while Clerk loads, so it never flashes the "Old Goat" initials. Decorative: label the control around it.
+ */
 export default function UserAvatar({ size }: { size: number }) {
   const { user } = useUser()
-  const initials = getInitials(getDisplayName(user?.firstName ?? null, user?.lastName ?? null))
+
+  if (!user) {
+    return <Skeleton variant="circular" width={size} height={size} sx={{ bgcolor: 'rgba(157,157,157,0.35)' }} />
+  }
 
   return (
     <Avatar
       aria-hidden="true"
-      src={user?.hasImage ? user.imageUrl : undefined}
+      src={user.hasImage ? user.imageUrl : undefined}
       alt=""
       sx={{
         width: size,
@@ -24,7 +30,7 @@ export default function UserAvatar({ size }: { size: number }) {
         fontSize: size * 0.36,
       }}
     >
-      {initials}
+      {getInitials(getDisplayName(user.firstName, user.lastName))}
     </Avatar>
   )
 }
