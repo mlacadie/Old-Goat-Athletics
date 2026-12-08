@@ -42,6 +42,8 @@ function MemberAvatar({ member, index }: { member: GroupMember; index: number })
   return (
     <Avatar
       aria-hidden="true"
+      src={member.imageUrl ?? undefined}
+      alt=""
       sx={{ ...AVATAR_COLORS[index % AVATAR_COLORS.length], width: 40, height: 40, fontSize: '0.82rem', fontWeight: 700 }}
     >
       {member.initials}

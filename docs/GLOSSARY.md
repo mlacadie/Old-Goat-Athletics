@@ -34,7 +34,7 @@ This describes the site we are building toward, not only what exists today. Term
 | **Public info** | The parts of a Group anyone can see: name, sport, location, description, tags, Group links, Group image, and Group banner. |
 | **Members-only content** | The parts of a Group page only Members (and the Group Owner) can see: Next up, Latest Announcements, the Calendar's Events, and the Members list. Loaded on the server only for Members, never sent to anyone else. Visitors and non-member Users see the **join prompt** in its place, plus locked, grayed-out versions of the other cards. |
 | **Join prompt** | The "See what's next, and who's going" card non-members see where Next up would be, with **Join Group** (or **Sign in to join** for Visitors). |
-| **Members list** | The **Members** card on a Group page: avatars with initials for the Owner and every Member, and **See all**, which opens a dialog of display names (the Owner and "You" marked). Display names only, never contact info. Members can't hide themselves from it. |
+| **Members list** | The **Members** card on a Group page: avatars (profile photos, or initials) for the Owner and every Member, and **See all**, which opens a dialog of display names (the Owner and "You" marked). Display names only, never contact info. Members can't hide themselves from it. |
 | **Join** | The action a User takes to become a Member of a Group, from its Group card or Group page. Instant, with no approval. Visitors are asked to sign in first. Joining also subscribes them to that Group's Notifications. We use "join" rather than "subscribe" in the UI and code. |
 | **Leave** | The opposite of Join, offered to Members in its place. Takes effect right away and stops membership and Notifications. The Owner can't leave their own Group. |
 
@@ -53,8 +53,10 @@ This describes the site we are building toward, not only what exists today. Term
 | --- | --- |
 | **Sign up** | Creating an account at `/sign-up` (email code, password, or Google). Collects the email used for Notifications and an optional first and last name. Phone numbers come later. |
 | **Sign in / Sign out** | Starting and ending a session. "Signed in" = User, "signed out" = Visitor. |
-| **Profile** | `/profile`, where a User edits their name, email, password, and Notification preferences, and sees **My Groups**. |
-| **My Groups** | The tab on the Profile listing the Groups a User owns or joined, filtered by All, Owned, or Joined. |
+| **Profile** | `/profile`, where a User manages their account, in four sections with their own pages: **Account** (profile photo and name), **Sign-in & security** (email, password, Google), **My Groups**, and **Notifications**. Opened from the avatar menu. |
+| **Avatar menu** | The signed-in User's menu in the Header, opened from their photo or initials: Profile, My Groups, Notifications, **Admin** (Site Admins only), and Sign out. |
+| **Profile photo** | An optional picture a User uploads on their Profile, shown in the avatar menu, on the Profile, and in Members lists. Without one, their initials are shown. |
+| **My Groups** | The section of the Profile (`/profile/groups`) listing the Groups a User owns or joined, filtered by All, Owned, or Joined. |
 | **Display name** | How a User is shown to others: their first and last name, or "Old Goat" if they set none. Never their email or other contact info. |
 
 ## Notifications (planned)

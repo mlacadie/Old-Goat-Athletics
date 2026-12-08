@@ -19,12 +19,12 @@ import {
 } from '@mui/material'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
-import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
-import { UserButton, useAuth } from '@clerk/nextjs'
-import { ADMIN_PATH } from '../../data/navLinks'
+import { useAuth, useClerk } from '@clerk/nextjs'
+import { ADMIN_PATH, NAV_LINKS } from '../../data/navLinks'
+import { MY_GROUPS_PATH, NOTIFICATIONS_PATH, PROFILE_PATH } from '../../data/profile'
 import { hasSiteAdminRole } from '../../lib/siteAdmin'
 import { colors } from '../../theme'
-import { NAV_LINKS } from '../../data/navLinks'
+import AccountMenu from './AccountMenu'
 
 const navButtonSx = {
   color: 'rgba(255,255,255,0.88)',
@@ -52,22 +52,17 @@ function HideOnScroll({ children }: { children: ReactElement }) {
   )
 }
 
-/** The signed-in User's avatar menu, with Profile and Sign out, and Admin for Site Admins. */
-function AccountMenu({ showAdmin }: { showAdmin: boolean }) {
-  return (
-    <UserButton userProfileMode="navigation" userProfileUrl="/profile">
-      {showAdmin && (
-        <UserButton.MenuItems>
-          <UserButton.Link label="Admin" labelIcon={<AdminPanelSettingsIcon sx={{ fontSize: 16 }} />} href={ADMIN_PATH} />
-        </UserButton.MenuItems>
-      )}
-    </UserButton>
-  )
-}
+/** The account pages listed in the mobile menu for signed-in Users. */
+const ACCOUNT_LINKS = [
+  { label: 'Profile', href: PROFILE_PATH },
+  { label: 'My Groups', href: MY_GROUPS_PATH },
+  { label: 'Notifications', href: NOTIFICATIONS_PATH },
+]
 
 export default function Header() {
   const [open, setOpen] = useState(false)
   const { isLoaded, isSignedIn, sessionClaims } = useAuth()
+  const { signOut } = useClerk()
   const showSignIn = isLoaded && !isSignedIn
   const showAccount = isLoaded && isSignedIn
   // Read from the session token, like the server, so the link only shows when /admin will open.
@@ -212,17 +207,30 @@ export default function Header() {
                 </ListItem>
               </>
             )}
-            {showAccount && (
-              <ListItem disablePadding>
-                <ListItemButton component={Link} href="/profile" onClick={closeMenu}>
-                  <ListItemText primary="Profile" slotProps={drawerTextProps} />
-                </ListItemButton>
-              </ListItem>
-            )}
+            {showAccount &&
+              ACCOUNT_LINKS.map((link) => (
+                <ListItem key={link.href} disablePadding>
+                  <ListItemButton component={Link} href={link.href} onClick={closeMenu}>
+                    <ListItemText primary={link.label} slotProps={drawerTextProps} />
+                  </ListItemButton>
+                </ListItem>
+              ))}
             {showAdmin && (
               <ListItem disablePadding>
                 <ListItemButton component={Link} href={ADMIN_PATH} onClick={closeMenu}>
                   <ListItemText primary="Admin" slotProps={drawerTextProps} />
+                </ListItemButton>
+              </ListItem>
+            )}
+            {showAccount && (
+              <ListItem disablePadding>
+                <ListItemButton
+                  onClick={() => {
+                    closeMenu()
+                    void signOut({ redirectUrl: '/' })
+                  }}
+                >
+                  <ListItemText primary="Sign out" slotProps={drawerTextProps} />
                 </ListItemButton>
               </ListItem>
             )}
