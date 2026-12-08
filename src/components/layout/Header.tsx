@@ -20,8 +20,9 @@ import {
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
-import { UserButton, useAuth, useUser } from '@clerk/nextjs'
+import { UserButton, useAuth } from '@clerk/nextjs'
 import { ADMIN_PATH } from '../../data/navLinks'
+import { hasSiteAdminRole } from '../../lib/siteAdmin'
 import { colors } from '../../theme'
 import { NAV_LINKS } from '../../data/navLinks'
 
@@ -66,12 +67,12 @@ function AccountMenu({ showAdmin }: { showAdmin: boolean }) {
 
 export default function Header() {
   const [open, setOpen] = useState(false)
-  const { isLoaded, isSignedIn } = useAuth()
-  const { user } = useUser()
+  const { isLoaded, isSignedIn, sessionClaims } = useAuth()
   const showSignIn = isLoaded && !isSignedIn
   const showAccount = isLoaded && isSignedIn
-  // Only decides whether to show the link: /admin and its actions check the role on the server.
-  const showAdmin = showAccount && user?.publicMetadata.role === 'admin'
+  // Read from the session token, like the server, so the link only shows when /admin will open.
+  // It only decides whether to show the link: /admin and its actions check the role on the server.
+  const showAdmin = showAccount && hasSiteAdminRole(sessionClaims)
   const scrollTriggered = useScrollTrigger({ disableHysteresis: true, threshold: 8 })
   const pathname = usePathname()
   const scrolled = scrollTriggered || pathname !== '/'

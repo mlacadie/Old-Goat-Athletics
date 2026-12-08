@@ -55,18 +55,21 @@ function memberNote(member: GroupMember) {
 }
 
 /**
- * Site Admins only: the confirmation before removing `member` from the Group (null when closed).
- * The page refreshes with the shorter Members list once the server saves.
+ * Site Admins only: the confirmation before removing `member` from the Group. `member` stays set
+ * after `open` turns false, so the dialog keeps its text while it fades out. The page refreshes
+ * with the shorter Members list once the server saves.
  */
 function RemoveMemberDialog({
   groupId,
   groupName,
   member,
+  open,
   onClose,
 }: {
   groupId: string
   groupName: string
   member: GroupMember | null
+  open: boolean
   onClose: () => void
 }) {
   const [isPending, startTransition] = useTransition()
@@ -86,14 +89,14 @@ function RemoveMemberDialog({
         await removeMember(groupId, memberId)
         onClose()
       } catch {
-        setError('Couldn’t remove this Member. Try again.')
+        setError('Couldn’t remove this Member. They may have left already; refresh the page to check.')
       }
     })
   }
 
   return (
     <ConfirmDialog
-      open={member !== null}
+      open={open}
       title="Remove Member?"
       confirmLabel={isPending ? 'Removing…' : 'Remove'}
       pending={isPending}
@@ -123,6 +126,7 @@ export default function MembersCard({
 }) {
   const [open, setOpen] = useState(false)
   const [removing, setRemoving] = useState<GroupMember | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   return (
     <Stack component="section" aria-labelledby="members-heading" spacing={1.5} sx={panelSx}>
@@ -185,7 +189,10 @@ export default function MembersCard({
                   secondaryAction={
                     member.userId && (
                       <Button
-                        onClick={() => setRemoving(member)}
+                        onClick={() => {
+                          setRemoving(member)
+                          setConfirmOpen(true)
+                        }}
                         color="error"
                         aria-label={`Remove ${member.name}`}
                         sx={{ minHeight: 44 }}
@@ -206,7 +213,13 @@ export default function MembersCard({
         </Dialog>
       )}
 
-      <RemoveMemberDialog groupId={groupId} groupName={groupName} member={removing} onClose={() => setRemoving(null)} />
+      <RemoveMemberDialog
+        groupId={groupId}
+        groupName={groupName}
+        member={removing}
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+      />
     </Stack>
   )
 }

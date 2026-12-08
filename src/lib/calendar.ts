@@ -48,11 +48,6 @@ export function formatMonth(date: Date): string {
   return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`
 }
 
-/** "Jan 5, 2026", in the time zone this code runs in. Spelled out by hand, like `formatMonth`. */
-export function formatShortDate(date: Date): string {
-  return `${MONTH_NAMES[date.getMonth()].slice(0, 3)} ${date.getDate()}, ${date.getFullYear()}`
-}
-
 /** Today where this code runs: the server's day on the server, the viewer's day in the browser. */
 export function todayKey(): DateKey {
   return toDateKey(new Date())

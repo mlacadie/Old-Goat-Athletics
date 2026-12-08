@@ -1,5 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import type { Group } from '../types/group'
+import { hasSiteAdminRole } from './siteAdmin'
 
 /**
  * How the person looking at a Group page relates to that Group. Decides what the page shows:
@@ -8,9 +9,6 @@ import type { Group } from '../types/group'
  */
 export type GroupRole = 'visitor' | 'user' | 'member' | 'owner'
 
-/** The value of `role` in a Site Admin's Clerk public metadata. */
-const SITE_ADMIN_ROLE = 'admin'
-
 /**
  * The signed-in User's id, or null for a Visitor. Read from the session token, so it makes no
  * network request.
@@ -18,11 +16,6 @@ const SITE_ADMIN_ROLE = 'admin'
 export async function getCurrentUserId(): Promise<string | null> {
   const { userId } = await auth()
   return userId
-}
-
-/** Whether session token claims belong to a Site Admin. Shared by `isSiteAdmin` and the proxy. */
-export function hasSiteAdminRole(claims: CustomJwtSessionClaims | null | undefined): boolean {
-  return claims?.metadata?.role === SITE_ADMIN_ROLE
 }
 
 /**

@@ -5,7 +5,6 @@ import { getDb } from '../db'
 import { groups, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
 import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
-import { formatShortDate } from './calendar'
 import type { GroupInput } from './groupForm'
 import { listJoinedGroupIds } from './memberships'
 import { canEditGroup, getGroupRole } from './viewer'
@@ -109,6 +108,18 @@ export async function deleteGroup(id: string): Promise<boolean> {
   return deleted.length > 0
 }
 
+/**
+ * "Jan 5, 2026" in US Eastern time, where Old Goat Athletics is based. A fixed zone, because the
+ * server runs in UTC, which would show evening dates as the next day. Server-only, so the browser
+ * never renders a different string.
+ */
+const addedDateFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+})
+
 /** Every Group for the Admin page, newest first, with its Owner's display name. */
 export async function listGroupsForAdmin(): Promise<AdminGroup[]> {
   const rows = await getDb()
@@ -127,7 +138,7 @@ export async function listGroupsForAdmin(): Promise<AdminGroup[]> {
   return rows.map(({ city, state, createdAt, ...group }) => ({
     ...group,
     location: [city, state].filter(Boolean).join(', '),
-    added: formatShortDate(createdAt),
+    added: addedDateFormat.format(createdAt),
   }))
 }
 

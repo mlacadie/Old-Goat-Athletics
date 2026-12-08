@@ -88,7 +88,7 @@ export interface AdminGroup {
   location: string
   /** The Owner's display name, or null when they have no account row. */
   ownerName: string | null
-  /** When the Group was added, e.g. "Jan 5, 2026". */
+  /** When the Group was added, in US Eastern time, e.g. "Jan 5, 2026". */
   added: string
 }
 

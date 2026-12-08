@@ -19,11 +19,16 @@ export async function addMembership(userId: string, groupId: string): Promise<vo
   `)
 }
 
-/** Ends `userId`'s Membership in the Group. Does nothing if they weren't a Member. */
-export async function removeMembership(userId: string, groupId: string): Promise<void> {
-  await getDb()
+/**
+ * Ends `userId`'s Membership in the Group. Does nothing if they weren't a Member. Returns whether a
+ * Membership was removed.
+ */
+export async function removeMembership(userId: string, groupId: string): Promise<boolean> {
+  const removed = await getDb()
     .delete(memberships)
     .where(and(eq(memberships.userId, userId), eq(memberships.groupId, groupId)))
+    .returning({ userId: memberships.userId })
+  return removed.length > 0
 }
 
 /** Whether `userId` has joined the Group. Owners count as Members without a row; check that first. */

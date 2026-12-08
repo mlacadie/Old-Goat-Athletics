@@ -23,10 +23,18 @@ import ConfirmDialog from '../common/ConfirmDialog'
 const actionButtonSx = { minHeight: 44, minWidth: 0, px: 1.5 }
 
 /**
- * Asks before deleting `group` (null when closed). The page refreshes without it once the server
- * saves.
+ * Asks before deleting `group`. `group` stays set after `open` turns false, so the dialog keeps its
+ * text while it fades out. The page refreshes without the Group once the server saves.
  */
-function DeleteGroupDialog({ group, onClose }: { group: AdminGroup | null; onClose: () => void }) {
+function DeleteGroupDialog({
+  group,
+  open,
+  onClose,
+}: {
+  group: AdminGroup | null
+  open: boolean
+  onClose: () => void
+}) {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string>()
 
@@ -43,14 +51,14 @@ function DeleteGroupDialog({ group, onClose }: { group: AdminGroup | null; onClo
         await deleteGroupAsAdmin(group.id)
         onClose()
       } catch {
-        setError('Couldn’t delete this Group. Try again.')
+        setError('Couldn’t delete this Group. It may have been deleted already; refresh the page to check.')
       }
     })
   }
 
   return (
     <ConfirmDialog
-      open={group !== null}
+      open={open}
       title="Delete Group?"
       confirmLabel={isPending ? 'Deleting…' : 'Delete Group'}
       pending={isPending}
@@ -67,6 +75,7 @@ function DeleteGroupDialog({ group, onClose }: { group: AdminGroup | null; onClo
 /** The Admin page's list of every Group: name, sport, location, Owner, date added, and actions. */
 export default function AdminGroupsTable({ groups }: { groups: AdminGroup[] }) {
   const [deleting, setDeleting] = useState<AdminGroup | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   if (groups.length === 0) {
     return <Typography sx={{ color: 'text.secondary' }}>There are no Groups yet.</Typography>
@@ -115,7 +124,10 @@ export default function AdminGroupsTable({ groups }: { groups: AdminGroup[] }) {
                     </Button>
                     <Button
                       color="error"
-                      onClick={() => setDeleting(group)}
+                      onClick={() => {
+                        setDeleting(group)
+                        setConfirmOpen(true)
+                      }}
                       aria-label={`Delete ${group.name}`}
                       sx={actionButtonSx}
                     >
@@ -128,7 +140,7 @@ export default function AdminGroupsTable({ groups }: { groups: AdminGroup[] }) {
           </TableBody>
         </Table>
       </TableContainer>
-      <DeleteGroupDialog group={deleting} onClose={() => setDeleting(null)} />
+      <DeleteGroupDialog group={deleting} open={confirmOpen} onClose={() => setConfirmOpen(false)} />
     </>
   )
 }

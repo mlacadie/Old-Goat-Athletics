@@ -1,5 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
-import { hasSiteAdminRole } from './lib/viewer'
+import { hasSiteAdminRole } from './lib/siteAdmin'
 
 /** Pages only a signed-in User can open. Everything else stays public. */
 const isUserOnlyRoute = createRouteMatcher(['/profile(.*)', '/groups/new', '/groups/(.*)/edit'])
