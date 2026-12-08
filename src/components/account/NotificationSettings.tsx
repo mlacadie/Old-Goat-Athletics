@@ -1,41 +1,31 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Alert, Box, FormControlLabel, Switch, Typography } from '@mui/material'
+import { Alert, FormControlLabel, Switch } from '@mui/material'
 import { updateEmailNotifications } from '../../app/profile/actions'
+import SettingsCard from './SettingsCard'
 
-/** The Notifications tab on the profile: which channels a User gets Notifications on. */
-export default function NotificationSettings({
-  emailNotifications,
-  onEmailNotificationsChange,
-}: {
-  emailNotifications: boolean
-  onEmailNotificationsChange: (enabled: boolean) => void
-}) {
+/** The Notifications section of the Profile: which channels a User gets Notifications on. */
+export default function NotificationSettings({ initialEmailNotifications }: { initialEmailNotifications: boolean }) {
+  const [emailNotifications, setEmailNotifications] = useState(initialEmailNotifications)
   const [saveFailed, setSaveFailed] = useState(false)
   const [isSaving, startTransition] = useTransition()
 
   const handleChange = (enabled: boolean) => {
-    onEmailNotificationsChange(enabled)
+    setEmailNotifications(enabled)
     setSaveFailed(false)
     startTransition(async () => {
       try {
         await updateEmailNotifications(enabled)
       } catch {
-        onEmailNotificationsChange(!enabled)
+        setEmailNotifications(!enabled)
         setSaveFailed(true)
       }
     })
   }
 
   return (
-    <Box>
-      <Typography variant="h6" component="h1" sx={{ mb: 0.5 }}>
-        Notifications
-      </Typography>
-      <Typography sx={{ color: 'text.secondary', mb: 2 }}>
-        Choose how we tell you when your Groups post Announcements and Events.
-      </Typography>
+    <SettingsCard title="Notifications" description="Choose how we tell you when your Groups post Announcements and Events.">
       <FormControlLabel
         control={
           <Switch
@@ -51,6 +41,6 @@ export default function NotificationSettings({
           Couldn&rsquo;t save that change. Please try again.
         </Alert>
       )}
-    </Box>
+    </SettingsCard>
   )
 }

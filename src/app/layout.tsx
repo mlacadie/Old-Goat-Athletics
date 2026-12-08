@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   icons: { icon: '/logos/OG_Horns.svg' },
 }
 
-/** Styles Clerk's sign-in, sign-up, and profile forms to match the MUI theme. */
+/** Styles Clerk's sign-in and sign-up forms (and its confirm-it's-you dialog) to match the MUI theme. */
 const clerkAppearance = {
   variables: {
     colorPrimary: colors.navy,

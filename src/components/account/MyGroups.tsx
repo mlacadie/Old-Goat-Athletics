@@ -16,6 +16,7 @@ import { groupPath } from '../../data/groups'
 import type { MyGroup } from '../../types/group'
 import MemberChip from '../groups/MemberChip'
 import YourGroupChip from '../groups/YourGroupChip'
+import SettingsCard from './SettingsCard'
 
 type Filter = 'all' | 'owned' | 'joined'
 
@@ -31,17 +32,13 @@ function matchesFilter(group: MyGroup, filter: Filter): boolean {
   return true
 }
 
-/** The My Groups tab on the profile: the Groups a User owns or has joined, filterable by which. */
+/** The My Groups section of the Profile: the Groups a User owns or has joined, filterable by which. */
 export default function MyGroups({ groups }: { groups: MyGroup[] }) {
   const [filter, setFilter] = useState<Filter>('all')
   const shown = groups.filter((group) => matchesFilter(group, filter))
 
   return (
-    <Box>
-      <Typography variant="h6" component="h1" sx={{ mb: 0.5 }}>
-        My Groups
-      </Typography>
-      <Typography sx={{ color: 'text.secondary', mb: 2 }}>The Groups you own and the ones you&rsquo;ve joined.</Typography>
+    <SettingsCard title="My Groups" description="The Groups you own and the ones you’ve joined.">
       <ToggleButtonGroup
         exclusive
         size="small"
@@ -77,6 +74,6 @@ export default function MyGroups({ groups }: { groups: MyGroup[] }) {
           ))}
         </List>
       )}
-    </Box>
+    </SettingsCard>
   )
 }

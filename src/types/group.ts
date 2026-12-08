@@ -69,6 +69,8 @@ export interface GroupMember {
   /** Display name (see `getDisplayName`). */
   name: string
   initials: string
+  /** Profile photo URL, or null to show the initials. */
+  imageUrl: string | null
   isOwner: boolean
   /** This entry is the person viewing the page. */
   isViewer: boolean

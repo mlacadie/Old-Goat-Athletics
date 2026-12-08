@@ -84,9 +84,9 @@ export async function listGroupMembers(
 ): Promise<GroupMember[]> {
   const db = getDb()
   const [owner, joined] = await Promise.all([
-    db.select({ id: users.id, name: users.displayName }).from(users).where(eq(users.id, group.ownerId)),
+    db.select({ id: users.id, name: users.displayName, imageUrl: users.imageUrl }).from(users).where(eq(users.id, group.ownerId)),
     db
-      .select({ id: users.id, name: users.displayName })
+      .select({ id: users.id, name: users.displayName, imageUrl: users.imageUrl })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(and(eq(memberships.groupId, group.id), ne(memberships.userId, group.ownerId)))
@@ -98,6 +98,7 @@ export async function listGroupMembers(
       key: `member-${index}`,
       name: row.name,
       initials: getInitials(row.name),
+      imageUrl: row.imageUrl,
       isOwner,
       isViewer: row.id === viewerId,
       ...(siteAdmin && !isOwner && { userId: row.id }),

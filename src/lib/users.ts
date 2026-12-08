@@ -11,6 +11,8 @@ export interface UserRecord {
   displayName: string
   /** Null when the account has no primary email address. */
   email: string | null
+  /** Profile photo URL; null when the User hasn't added one (Clerk's default picture isn't kept). */
+  imageUrl: string | null
 }
 
 export function userRecordFromClerk(clerkUser: ClerkUser): UserRecord {
@@ -18,6 +20,7 @@ export function userRecordFromClerk(clerkUser: ClerkUser): UserRecord {
     id: clerkUser.id,
     displayName: getDisplayName(clerkUser.firstName, clerkUser.lastName),
     email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
+    imageUrl: clerkUser.hasImage ? clerkUser.imageUrl : null,
   }
 }
 
@@ -30,21 +33,22 @@ export function userRecordFromWebhook(data: UserJSON): UserRecord {
     id: data.id,
     displayName: getDisplayName(data.first_name, data.last_name),
     email: primaryEmail?.email_address ?? null,
+    imageUrl: data.has_image ? data.image_url : null,
   }
 }
 
 /**
- * Creates the User's row, or updates its name and email if they changed. Keeps their
+ * Creates the User's row, or updates its name, email, and photo if they changed. Keeps their
  * preferences, and skips the write when nothing changed.
  */
-export async function syncUser({ id, displayName, email }: UserRecord): Promise<void> {
+export async function syncUser({ id, displayName, email, imageUrl }: UserRecord): Promise<void> {
   await getDb()
     .insert(users)
-    .values({ id, displayName, email })
+    .values({ id, displayName, email, imageUrl })
     .onConflictDoUpdate({
       target: users.id,
-      set: { displayName, email, updatedAt: new Date() },
-      setWhere: sql`(${users.displayName}, ${users.email}) is distinct from (excluded.display_name, excluded.email)`,
+      set: { displayName, email, imageUrl, updatedAt: new Date() },
+      setWhere: sql`(${users.displayName}, ${users.email}, ${users.imageUrl}) is distinct from (excluded.display_name, excluded.email, excluded.image_url)`,
     })
 }
 
