@@ -5,7 +5,7 @@ import { todayKey } from '../../../lib/calendar'
 import { getGroup } from '../../../lib/groups'
 import { getMembersOnlyContent } from '../../../lib/membersOnly'
 import { hasJoined } from '../../../lib/memberships'
-import { getCurrentUserId, getGroupRole } from '../../../lib/viewer'
+import { canEditGroup, getCurrentUserId, getGroupRole, isSiteAdmin } from '../../../lib/viewer'
 
 type Props = { params: Promise<{ groupId: string }> }
 
@@ -22,14 +22,22 @@ export default async function Page({ params }: Props) {
   const group = await getGroup((await params).groupId)
   if (!group) notFound()
 
-  const userId = await getCurrentUserId()
+  const [userId, siteAdmin] = await Promise.all([getCurrentUserId(), isSiteAdmin()])
   // Owners are Members by owning the Group, so only look up a Membership for other Users.
   const joined = userId !== null && userId !== group.ownerId && (await hasJoined(userId, group.id))
   const role = getGroupRole(group, userId, joined)
-  // Null for non-members, so members-only content is never sent to them.
-  const membersOnly = await getMembersOnlyContent(group, role, userId)
+  // Null for non-members (Site Admins excepted), so members-only content is never sent to them.
+  const membersOnly = await getMembersOnlyContent(group, role, userId, siteAdmin)
 
   const today = todayKey()
 
-  return <GroupPage group={group} role={role} membersOnly={membersOnly} today={today} />
+  return (
+    <GroupPage
+      group={group}
+      role={role}
+      canEdit={canEditGroup(role, siteAdmin)}
+      membersOnly={membersOnly}
+      today={today}
+    />
+  )
 }

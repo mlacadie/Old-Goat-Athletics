@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material'
+import { Box, Button, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material'
+import EditIcon from '@mui/icons-material/Edit'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
 import { colors } from '../../theme'
 import { DEFAULT_GROUP_IMAGE, editGroupPath, groupPath } from '../../data/groups'
@@ -14,7 +15,8 @@ const actionButtonSx = { flex: 1, px: 2 }
 
 /**
  * One Group's tile on the Groups page. The viewer's own Groups are marked and get Edit Group
- * instead of Join; Groups they joined are marked Member and get Leave.
+ * instead of Join; Groups they joined are marked Member and get Leave. Site Admins also get an
+ * Edit Group icon on Groups they don't own.
  */
 export default function GroupCard({ group, signedIn }: { group: GroupListing; signedIn: boolean }) {
   const location = [group.city, group.state].filter(Boolean).join(', ')
@@ -104,6 +106,18 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
             </Button>
           ) : (
             <JoinButton groupId={group.id} status={joinStatus} tone="card" />
+          )}
+          {group.canEdit && !group.isOwner && (
+            <Tooltip title="Edit Group">
+              <IconButton
+                component={Link}
+                href={editGroupPath(group.id)}
+                aria-label={`Edit ${group.name}`}
+                sx={{ flexShrink: 0, width: 44, height: 44, color: colors.navy, border: `1px solid ${colors.navy}` }}
+              >
+                <EditIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
           )}
         </Stack>
       </Stack>

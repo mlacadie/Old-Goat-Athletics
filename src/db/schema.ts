@@ -34,8 +34,8 @@ export const groups = pgTable('groups', {
   image: text('image'),
   banner: text('banner'),
   /**
-   * The Group Owner's Clerk user id. Not a foreign key to users: placeholder Groups are owned by
-   * "site-admin", which isn't a real account.
+   * The Group Owner's Clerk user id. Not a foreign key to users, so a Group never depends on its
+   * Owner's row existing (it may be missing in local development, where the Clerk webhook can't reach).
    */
   ownerId: text('owner_id').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

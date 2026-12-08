@@ -19,7 +19,10 @@ import {
 } from '@mui/material'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings'
 import { UserButton, useAuth } from '@clerk/nextjs'
+import { ADMIN_PATH } from '../../data/navLinks'
+import { hasSiteAdminRole } from '../../lib/siteAdmin'
 import { colors } from '../../theme'
 import { NAV_LINKS } from '../../data/navLinks'
 
@@ -49,16 +52,27 @@ function HideOnScroll({ children }: { children: ReactElement }) {
   )
 }
 
-/** The signed-in User's avatar menu, with Profile and Sign out. */
-function AccountMenu() {
-  return <UserButton userProfileMode="navigation" userProfileUrl="/profile" />
+/** The signed-in User's avatar menu, with Profile and Sign out, and Admin for Site Admins. */
+function AccountMenu({ showAdmin }: { showAdmin: boolean }) {
+  return (
+    <UserButton userProfileMode="navigation" userProfileUrl="/profile">
+      {showAdmin && (
+        <UserButton.MenuItems>
+          <UserButton.Link label="Admin" labelIcon={<AdminPanelSettingsIcon sx={{ fontSize: 16 }} />} href={ADMIN_PATH} />
+        </UserButton.MenuItems>
+      )}
+    </UserButton>
+  )
 }
 
 export default function Header() {
   const [open, setOpen] = useState(false)
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, sessionClaims } = useAuth()
   const showSignIn = isLoaded && !isSignedIn
   const showAccount = isLoaded && isSignedIn
+  // Read from the session token, like the server, so the link only shows when /admin will open.
+  // It only decides whether to show the link: /admin and its actions check the role on the server.
+  const showAdmin = showAccount && hasSiteAdminRole(sessionClaims)
   const scrollTriggered = useScrollTrigger({ disableHysteresis: true, threshold: 8 })
   const pathname = usePathname()
   const scrolled = scrollTriggered || pathname !== '/'
@@ -148,7 +162,7 @@ export default function Header() {
 
             {showAccount && (
               <Box sx={{ display: 'flex' }}>
-                <AccountMenu />
+                <AccountMenu showAdmin={showAdmin} />
               </Box>
             )}
             <IconButton
@@ -202,6 +216,13 @@ export default function Header() {
               <ListItem disablePadding>
                 <ListItemButton component={Link} href="/profile" onClick={closeMenu}>
                   <ListItemText primary="Profile" slotProps={drawerTextProps} />
+                </ListItemButton>
+              </ListItem>
+            )}
+            {showAdmin && (
+              <ListItem disablePadding>
+                <ListItemButton component={Link} href={ADMIN_PATH} onClick={closeMenu}>
+                  <ListItemText primary="Admin" slotProps={drawerTextProps} />
                 </ListItemButton>
               </ListItem>
             )}

@@ -19,7 +19,7 @@ export interface Group {
   country?: string
   description: string
   tags: string[]
-  /** The User who owns the Group and can edit its page. Existing Groups belong to the Site Admin until claimed. */
+  /** The User who owns the Group and can edit its page. */
   ownerId: string
   /** Website and socials shown on the Group page. Up to MAX_GROUP_LINKS; extras are dropped. */
   links?: GroupLink[]
@@ -38,10 +38,12 @@ export interface KnownCity {
 
 /**
  * A Group as the Groups page sends it to the browser: without the Owner's user id, which stays on
- * the server, but with whether the viewer owns it or has joined it.
+ * the server, but with whether the viewer owns it, has joined it, or can edit it.
  */
 export interface GroupListing extends Omit<Group, 'ownerId'> {
   isOwner: boolean
+  /** The viewer owns the Group or is a Site Admin, so its card offers Edit Group. */
+  canEdit: boolean
   /** The viewer joined this Group. False for the Owner, who is a Member by owning it. */
   isMember: boolean
 }
@@ -59,7 +61,7 @@ export interface MyGroup {
 
 /**
  * One person in a Group's Members list, as the Group page sends it to Members. Only the display
- * name: never contact info, and not the User's id, which stays on the server.
+ * name: never contact info. The User's id stays on the server, except for Site Admins (see `userId`).
  */
 export interface GroupMember {
   /** Tells the entries apart in one Members list. */
@@ -70,6 +72,24 @@ export interface GroupMember {
   isOwner: boolean
   /** This entry is the person viewing the page. */
   isViewer: boolean
+  /**
+   * The Member's user id, sent only to Site Admins so they can remove the Member. Missing for
+   * everyone else, and for the Owner, who can't be removed.
+   */
+  userId?: string
+}
+
+/** A Group on the Admin page: enough to find it and act on it. */
+export interface AdminGroup {
+  id: string
+  name: string
+  sport: string
+  /** "City, ST", or empty when the Group has no city or state. */
+  location: string
+  /** The Owner's display name, or null when they have no account row. */
+  ownerName: string | null
+  /** When the Group was added, in US Eastern time, e.g. "Jan 5, 2026". */
+  added: string
 }
 
 /**

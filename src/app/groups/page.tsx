@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import GroupsPage from '../../components/groups/GroupsPage'
 import { listGroupsFor } from '../../lib/groups'
-import { getCurrentUserId } from '../../lib/viewer'
+import { getCurrentUserId, isSiteAdmin } from '../../lib/viewer'
 
 export const metadata: Metadata = {
   title: 'Groups | Old Goat Athletics',
@@ -12,6 +12,6 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function Page() {
-  const userId = await getCurrentUserId()
-  return <GroupsPage groups={await listGroupsFor(userId)} signedIn={userId !== null} />
+  const [userId, siteAdmin] = await Promise.all([getCurrentUserId(), isSiteAdmin()])
+  return <GroupsPage groups={await listGroupsFor(userId, siteAdmin)} signedIn={userId !== null} />
 }

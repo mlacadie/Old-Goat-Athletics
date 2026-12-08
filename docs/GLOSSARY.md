@@ -2,7 +2,7 @@
 
 The shared vocabulary for Old Goat Athletics. When we talk about the site (in issues, commits, code, or conversations with Claude), use these terms with these meanings. If a term here stops matching reality, update this file first.
 
-This describes the site we are building toward, not only what exists today. Terms marked **(planned)** belong to features in [ROADMAP.md](ROADMAP.md) that are not built yet. Remove the marker when the feature ships. Feature names (**Next.js Migration**, **TypeScript**, **Accounts**, **Group Pages**, **Add a Group**, **Joining**, **Members-only Content**, **Announcements**, **Events & Calendar**, **Notifications**, **Site Redesign**, **Group View Redesign**, **Shopify Store**) are defined in the roadmap.
+This describes the site we are building toward, not only what exists today. Terms marked **(planned)** belong to features in [ROADMAP.md](ROADMAP.md) that are not built yet. Remove the marker when the feature ships. Feature names (**Next.js Migration**, **TypeScript**, **Accounts**, **Clerk Production**, **Group Pages**, **Add a Group**, **Site Admin**, **Group Approval**, **Joining**, **Members-only Content**, **Announcements**, **Events & Calendar**, **Notifications**, **Site Redesign**, **Group View Redesign**, **Shopify Store**) are defined in the roadmap.
 
 ## People
 
@@ -11,8 +11,9 @@ This describes the site we are building toward, not only what exists today. Term
 | **Visitor** | Anyone browsing the site who is not signed in. Can see public pages, the Groups directory, and each Group's public info. |
 | **User** | Someone with an account who is signed in. Every User is also able to do everything a Visitor can. |
 | **Member** | A User who has joined a specific Group. Membership is per Group: one User can be a Member of many Groups. The Group Owner is a Member of their own Group by owning it. Members see a **Member** badge on the Group card and Group page. Stored in the `memberships` table. |
-| **Group Owner** | The User who owns a Group, usually the one who added it. Every Group has exactly one (the `ownerId` field). Sees a **Your Group** badge on their Group card and Group page, edits the Group's info and links with **Edit Group**, and **(planned)** manages its Announcements and Events. The placeholder Groups are owned by `"site-admin"`. |
-| **Site Admin** **(planned)** | Old Goat Athletics staff who can moderate any Group or User. |
+| **Group Owner** | The User who owns a Group, usually the one who added it. Every Group has exactly one (the `ownerId` field). Sees a **Your Group** badge on their Group card and Group page, edits the Group's info and links with **Edit Group**, and **(planned)** manages its Announcements and Events. A Site Admin can also edit the Group, but never becomes its Owner. |
+| **Site Admin** | Old Goat Athletics staff with the `admin` role in Clerk. Can edit or delete any Group, remove its Members, and see every Group's members-only content without joining, from the Group pages or the **Admin page**. Not a Member of a Group unless they join it. Never sees Users' emails on the site. |
+| **Admin page** | `/admin`, for Site Admins only: every Group, newest first, with **View**, **Edit**, and **Delete**. Linked as **Admin** in a Site Admin's avatar menu. |
 
 "Member" always means *Member of a Group*. Someone with an account is a **User**, not a member of the site.
 
@@ -23,7 +24,7 @@ This describes the site we are building toward, not only what exists today. Term
 | **Group** | A club, team, or crew listed on the site (e.g. "Old Goat Track Club"). This is the canonical term. Stored in the `groups` database table. Older copy may say "club"; it means the same thing. |
 | **Groups page** | The directory at `/groups` that lists every Group as a card, with search, sport pills, and a state filter. |
 | **Sport pills** | The row of sport filter buttons on the Groups page. One pill per sport that has a Group. When the pills don't fit, the row scrolls sideways, shows left/right arrow buttons, and fades the pills out toward the arrows. |
-| **Group card** | One Group's tile on the Groups page: Group image, sport, name, location, description, and two buttons, **View Group** (opens the Group page) and **Join**. On Groups the viewer joined, the card shows a **Member** badge and **Leave** instead of Join. On the Group Owner's own Groups, it shows a **Your Group** badge and **Edit Group** instead. The Group's links live on the Group page, not the card. |
+| **Group card** | One Group's tile on the Groups page: Group image, sport, name, location, description, and two buttons, **View Group** (opens the Group page) and **Join**. On Groups the viewer joined, the card shows a **Member** badge and **Leave** instead of Join. On the Group Owner's own Groups, it shows a **Your Group** badge and **Edit Group** instead. Site Admins also get an **Edit Group** icon on every other card. The Group's links live on the Group page, not the card. |
 | **Group page** | A page dedicated to a single Group (e.g. `/groups/old-goat-track-club`), opened from its Group card. Shows the Group banner across the top, then the Group's public info and Group links, then the members-only area. |
 | **Group links** | Up to 3 links on a Group page, each with a label and a URL: the Group's website or socials (Instagram, Strava, ...). Shown with an icon for the site they point to. The Group Owner adds them when adding or editing a Group. |
 | **Group image** | An optional picture of the Group, shown on the Group card (the `image` field). **(planned, Group Images)** The Group Owner uploads it when adding or editing a Group, and it also shows on the Group page. Without one, the default Group image is used. |

@@ -20,7 +20,7 @@ const backLinkStyle = {
 
 
 /** The top of a Group page: Group banner (or the branded fallback), sport and location, name, and Join. */
-export default function GroupHero({ group, role }: { group: Group; role: GroupRole }) {
+export default function GroupHero({ group, role, canEdit }: { group: Group; role: GroupRole; canEdit: boolean }) {
   const kicker = [group.sport, [group.city, group.state].filter(Boolean).join(', ')]
     .filter(Boolean)
     .join(' · ')
@@ -86,7 +86,7 @@ export default function GroupHero({ group, role }: { group: Group; role: GroupRo
               {group.name}
             </Typography>
           </Stack>
-          <GroupActions groupId={group.id} role={role} />
+          <GroupActions groupId={group.id} role={role} canEdit={canEdit} />
         </Stack>
       </Container>
     </Box>

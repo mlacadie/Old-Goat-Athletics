@@ -11,18 +11,20 @@ import MembersOnlySection from './MembersOnlySection'
 interface Props {
   group: Group
   role: GroupRole
-  /** Null unless the viewer is a Member or the Owner. */
+  /** The viewer is the Owner or a Site Admin, so the hero offers Edit Group. */
+  canEdit: boolean
+  /** Null unless the viewer is a Member, the Owner, or a Site Admin. */
   membersOnly: MembersOnlyContent | null
   today: DateKey
 }
 
 /** One Group's page: its public info for everyone, then the members-only area (locked for non-members). */
-export default function GroupPage({ group, role, membersOnly, today }: Props) {
+export default function GroupPage({ group, role, canEdit, membersOnly, today }: Props) {
   const links = group.links ?? []
 
   return (
     <GroupMembershipProvider groupId={group.id} initiallyMember={role === 'member'}>
-      <GroupHero group={group} role={role} />
+      <GroupHero group={group} role={role} canEdit={canEdit} />
       <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: colors.bone }}>
         <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
           <Stack
