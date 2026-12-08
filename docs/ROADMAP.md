@@ -15,6 +15,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #12 | **Next.js Migration** | Move from Vite on GitHub Pages to Next.js on Vercel, with no visible changes | – | Done |
 | #13 | **TypeScript** | Convert the codebase to TypeScript (`strict`), with no behavior changes | Next.js Migration | Done |
 | #1 | **Accounts** | Sign up, sign in, sign out, profile with contact info | Next.js Migration | Done |
+| #32 | **Clerk Production** | Move the live site's sign-in to a Clerk Production instance on a custom domain. **Needed before launch.** | Accounts | Planned |
 | #2 | **Group Pages** | Each Group gets its own page, opened from its Group card | Next.js Migration | Done |
 | #3 | **Add a Group** | Signed-in Users add their own Group to the directory | Accounts | Done |
 | #30 | **Site Admin** | Old Goat staff can edit or delete any Group and see every Group's members-only content | Add a Group, Members-only Content | Done |
@@ -29,7 +30,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Planned |
 | #11 | **Shopify Store** | Replace the Merch placeholder with a real store | – | Planned |
 
-**Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Site Admin → Group Approval (before launch) → Joining → Members-only Content → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration.
+**Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Site Admin → Group Approval (before launch) → Joining → Members-only Content → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration. **Clerk Production** must happen before launch.
 
 When a feature ships, change its status here, close its issue, and remove the **(planned)** marker from its terms in the glossary.
 
@@ -71,6 +72,19 @@ When a feature ships, change its status here, close its issue, and remove the **
 **Built with:** Clerk for sign-in and the profile, and a Neon Postgres `users` table kept in sync by a Clerk webhook (details in [ARCHITECTURE.md](ARCHITECTURE.md)).
 
 **Done when:** a Visitor can sign up, sign out, sign back in, and edit their profile. The Header shows whether you're signed in.
+
+## 1b. Clerk Production
+
+**What it is:** The live site still signs people in through Clerk's **Development** instance, which isn't meant for production: it caps the number of Users, shows a "Development mode" badge, and uses a less strict session setup. Before launch, the live site moves to a Clerk **Production** instance on a custom domain. This matters more now that Site Admins can delete any Group.
+
+- Pick a custom domain and add it to Vercel.
+- Create the Clerk Production instance and add the DNS records it asks for.
+- Google sign-in needs our own Google OAuth credentials in production (Development uses Clerk's shared ones).
+- Production keys go in Vercel's **Production** environment only. Previews and local development keep the Development instance.
+- Redo the Clerk setup in the Production instance: the custom session token (`{ "metadata": "{{user.public_metadata}}" }`), each Site Admin's `{ "role": "admin" }`, and a webhook endpoint on the new domain with its own `CLERK_WEBHOOK_SIGNING_SECRET` (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+- **Open:** a Production instance starts with no Users, and Users there get new Clerk ids. Anyone who signed up on the live site so far would need to sign up again, and their `users` rows, Memberships, and Groups' `owner_id` would point at old ids. Do we start the live database fresh at launch, or move existing Users and Groups over to their new ids?
+
+**Done when:** the live site runs on the custom domain with Clerk Production keys; sign-up, sign-in (email and Google), the webhook, and Site Admin access all work there; and previews still use the Development instance.
 
 ## 2. Group Pages
 
