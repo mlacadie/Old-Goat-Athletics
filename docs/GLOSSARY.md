@@ -2,7 +2,7 @@
 
 The shared vocabulary for Old Goat Athletics. When we talk about the site (in issues, commits, code, or conversations with Claude), use these terms with these meanings. If a term here stops matching reality, update this file first.
 
-This describes the site we are building toward, not only what exists today. Terms marked **(planned)** belong to features in [ROADMAP.md](ROADMAP.md) that are not built yet. Remove the marker when the feature ships. Feature names (**Next.js Migration**, **TypeScript**, **Accounts**, **Clerk Production**, **Group Pages**, **Add a Group**, **Site Admin**, **Group Approval**, **Joining**, **Members-only Content**, **Announcements**, **Events & Calendar**, **Notifications**, **Site Redesign**, **Group View Redesign**, **Shopify Store**) are defined in the roadmap.
+This describes the site we are building toward, not only what exists today. Terms marked **(planned)** belong to features in [ROADMAP.md](ROADMAP.md) that are not built yet. Remove the marker when the feature ships. Feature names (**Next.js Migration**, **TypeScript**, **Accounts**, **Clerk Production**, **Group Pages**, **Add a Group**, **Site Admin**, **Group Approval**, **Joining**, **Private Groups**, **Members-only Content**, **Announcements**, **Events & Calendar**, **Notifications**, **Site Redesign**, **Group View Redesign**, **Shopify Store**) are defined in the roadmap.
 
 ## People
 
@@ -37,6 +37,10 @@ This describes the site we are building toward, not only what exists today. Term
 | **Members list** | The **Members** card on a Group page: avatars (profile photos, or initials) for the Owner and every Member, and **See all**, which opens a dialog of display names (the Owner and "You" marked). Display names only, never contact info. Members can't hide themselves from it. |
 | **Join** | The action a User takes to become a Member of a Group, from its Group card or Group page. Instant, with no approval. Visitors are asked to sign in first. Joining also subscribes them to that Group's Notifications. We use "join" rather than "subscribe" in the UI and code. |
 | **Leave** | The opposite of Join, offered to Members in its place. Takes effect right away and stops membership and Notifications. The Owner can't leave their own Group. |
+| **Public Group** | **(planned, Private Groups)** A Group anyone can join instantly. The default. |
+| **Private Group** | **(planned, Private Groups)** A Group Users can't join directly: they become Members by accepting an **Invite** from the Owner or by sending a **Request to join** that the Owner approves. |
+| **Invite** | **(planned, Private Groups)** An Owner's offer to a User to join a private Group. They become a Member when they accept. |
+| **Request to join** | **(planned, Private Groups)** A User's ask to join a private Group, which the Owner approves or declines. Replaces **Join** on private Groups. |
 
 ## Group content (planned)
 

@@ -22,6 +22,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Planned |
 | #20 | **Group Images** | Owners upload a Group image and Group banner | Add a Group | Planned |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
+| #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Planned |
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
 | #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Planned |
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Planned |
@@ -30,7 +31,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Planned |
 | #11 | **Shopify Store** | Replace the Merch placeholder with a real store | – | Planned |
 
-**Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Site Admin → Group Approval (before launch) → Joining → Members-only Content → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration. **Clerk Production** must happen before launch.
+**Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Site Admin → Group Approval (before launch) → Joining → Members-only Content → Private Groups → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration. **Clerk Production** must happen before launch.
 
 When a feature ships, change its status here, close its issue, and remove the **(planned)** marker from its terms in the glossary.
 
@@ -163,6 +164,23 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 **Done when:** a User can join and leave Groups, and the Group page reflects whether they're a Member.
 
+## 4b. Private Groups
+
+**What it is:** Group Owners choose whether their Group is **public** or **private**. Planned for the January release.
+
+- **Public** (the default, and what every existing Group becomes): anyone can join instantly, as in **Joining**.
+- **Private:** Users can't join directly. They become Members by either:
+  - **Invite:** the Owner invites someone, and they become a Member when they accept.
+  - **Request to join:** a User asks to join from the Group page or Group card, and the Owner approves or declines.
+- The Owner picks public or private when adding a Group and can change it later from **Edit Group**.
+- A `visibility` (public / private) column on `groups`, plus storage for pending invites and join requests.
+- The Group page and Group card show **Request to join** (or **Requested**) instead of **Join** for private Groups.
+- The Owner sees pending requests and approves or declines each one. Site Admins can manage requests and invites on any Group.
+- **Checked on the server:** joining a private Group without an accepted invite or approved request is refused, even by calling the server action directly.
+- **Open:** Is a private Group still listed on the Groups page with its public info, or hidden from everyone but its Members? How does an Owner invite someone: by email (including people without an account), a shareable invite link, or picking an existing User? Do invites and requests expire, and can a declined User request again? Does the Owner get a Notification for new requests, and the User when approved or declined? When a private Group switches to public, are pending requests approved automatically?
+
+**Done when:** an Owner can make their Group private; Users can only join it through an accepted invite or an approved request; and public Groups work exactly as they do today.
+
 ## 5. Members-only Content
 
 **What it is:** Parts of the Group page that only Members can see.
@@ -263,7 +281,7 @@ Notification ──> User (recipient), Announcement | Event (source)
 | Entity | Key fields |
 | --- | --- |
 | **User** | id, display name, email, phone (optional), notification preferences, created at |
-| **Group** | id (slug), name, sport, city, state, country, description, tags, links (up to 3, each label + URL), image (optional), banner (optional), owner (User, required), created at |
+| **Group** | id (slug), name, sport, city, state, country, description, tags, visibility (public / private, planned), links (up to 3, each label + URL), image (optional), banner (optional), owner (User, required), created at |
 | **Membership** | user, group, joined at. Stored in the `memberships` table. The Owner has no Membership (ownership is `Group.owner`); a role column (e.g. co-admins) may come later. |
 | **Announcement** | id, group, author, title, body, created/updated at |
 | **Event** | id, group, author, title, description, location, starts at, ends at, cancelled |
