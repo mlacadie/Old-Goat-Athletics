@@ -12,14 +12,14 @@ interface Props {
   groupId: string
   groupName: string
   role: GroupRole
-  /** Null for non-members: the server never loads members-only content for them. */
+  /** Null for non-members (Site Admins excepted): the server never loads members-only content for them. */
   content: MembersOnlyContent | null
   today: DateKey
 }
 
 /**
- * The members-only part of the Group page, below the About row (design G). Members and the Owner
- * get Next up, Latest Announcements, the Calendar, and the Members list. Everyone else gets the
+ * The members-only part of the Group page, below the About row (design G). Members, the Owner, and
+ * Site Admins get Next up, Latest Announcements, the Calendar, and the Members list. Everyone else gets the
  * join prompt in place of Next up and locked, grayed-out versions of the rest.
  */
 export default function MembersOnlySection({ groupId, groupName, role, content, today }: Props) {
@@ -39,7 +39,7 @@ export default function MembersOnlySection({ groupId, groupName, role, content, 
         <Stack spacing={3}>
           {/* Keyed on `locked` so joining (or rejoining) always starts on this month. */}
           <GroupCalendar key={locked ? 'locked' : 'open'} serverToday={today} locked={locked} />
-          <MembersCard groupName={groupName} members={content?.members ?? null} />
+          <MembersCard groupId={groupId} groupName={groupName} members={content?.members ?? null} />
         </Stack>
       </Box>
     </Stack>

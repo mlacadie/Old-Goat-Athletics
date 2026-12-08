@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import {
   Avatar,
   Button,
@@ -18,8 +18,10 @@ import {
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import { visuallyHidden } from '@mui/utils'
+import { removeMember } from '../../app/groups/actions'
 import { colors } from '../../theme'
 import type { GroupMember } from '../../types/group'
+import ConfirmDialog from '../common/ConfirmDialog'
 import LockedNote from './LockedNote'
 import { panelHeadingSx, panelSx } from './styles'
 
@@ -53,11 +55,74 @@ function memberNote(member: GroupMember) {
 }
 
 /**
+ * Site Admins only: the confirmation before removing `member` from the Group (null when closed).
+ * The page refreshes with the shorter Members list once the server saves.
+ */
+function RemoveMemberDialog({
+  groupId,
+  groupName,
+  member,
+  onClose,
+}: {
+  groupId: string
+  groupName: string
+  member: GroupMember | null
+  onClose: () => void
+}) {
+  const [isPending, startTransition] = useTransition()
+  const [error, setError] = useState<string>()
+
+  const close = () => {
+    setError(undefined)
+    onClose()
+  }
+
+  const confirm = () => {
+    const memberId = member?.userId
+    if (!memberId) return
+    setError(undefined)
+    startTransition(async () => {
+      try {
+        await removeMember(groupId, memberId)
+        onClose()
+      } catch {
+        setError('Couldn’t remove this Member. Try again.')
+      }
+    })
+  }
+
+  return (
+    <ConfirmDialog
+      open={member !== null}
+      title="Remove Member?"
+      confirmLabel={isPending ? 'Removing…' : 'Remove'}
+      pending={isPending}
+      error={error}
+      onConfirm={confirm}
+      onClose={close}
+    >
+      {member?.name} will no longer be a Member of {groupName} and will stop getting its Notifications. They
+      can join again.
+    </ConfirmDialog>
+  )
+}
+
+/**
  * The Members card on the Group page. Members see the first avatars and See all, which opens the
  * whole list of display names. Non-members (`members` is null) see gray placeholders and a lock note.
+ * Site Admins also get Remove next to each Member except the Owner (members with a `userId`).
  */
-export default function MembersCard({ groupName, members }: { groupName: string; members: GroupMember[] | null }) {
+export default function MembersCard({
+  groupId,
+  groupName,
+  members,
+}: {
+  groupId: string
+  groupName: string
+  members: GroupMember[] | null
+}) {
   const [open, setOpen] = useState(false)
+  const [removing, setRemoving] = useState<GroupMember | null>(null)
 
   return (
     <Stack component="section" aria-labelledby="members-heading" spacing={1.5} sx={panelSx}>
@@ -115,7 +180,21 @@ export default function MembersCard({ groupName, members }: { groupName: string;
           <DialogContent dividers sx={{ p: 0 }}>
             <List>
               {members.map((member, index) => (
-                <ListItem key={member.key}>
+                <ListItem
+                  key={member.key}
+                  secondaryAction={
+                    member.userId && (
+                      <Button
+                        onClick={() => setRemoving(member)}
+                        color="error"
+                        aria-label={`Remove ${member.name}`}
+                        sx={{ minHeight: 44 }}
+                      >
+                        Remove
+                      </Button>
+                    )
+                  }
+                >
                   <ListItemAvatar>
                     <MemberAvatar member={member} index={index} />
                   </ListItemAvatar>
@@ -126,6 +205,8 @@ export default function MembersCard({ groupName, members }: { groupName: string;
           </DialogContent>
         </Dialog>
       )}
+
+      <RemoveMemberDialog groupId={groupId} groupName={groupName} member={removing} onClose={() => setRemoving(null)} />
     </Stack>
   )
 }

@@ -11,7 +11,7 @@ How the site works **today**. For planned changes see [ROADMAP.md](ROADMAP.md); 
 - **Accounts:** Clerk (sign in, sign up, profile, sessions). Installed through the Vercel Marketplace.
 - **Database:** Neon Postgres (via the Vercel Marketplace), queried with **Drizzle ORM** over Neon's HTTP driver.
 
-Groups live in the database (see **Group data**). Pages that don't depend on the database or on who is viewing are prerendered as static HTML at build time; the Groups page, Group pages, and account pages are rendered per request.
+Groups live in the database (see **Group data**). Pages that don't depend on the database or on who is viewing are prerendered as static HTML at build time; the Groups page, Group pages, account pages, and the Admin page are rendered per request.
 
 ## Routes
 
@@ -22,10 +22,11 @@ Each route is a folder under [src/app/](../src/app/). Every page is wrapped by [
 | `/` | [app/page.tsx](../src/app/page.tsx) | Stacked Home page Sections from [components/home/](../src/components/home/). |
 | `/groups` | [app/groups/page.tsx](../src/app/groups/page.tsx) | Rendered per request from the database (`listGroupsFor(userId)`), so new Groups show up right away. Each Group is sent to the browser as a `GroupListing`: no `ownerId`, just `isOwner` and `isMember` for the viewer. Renders [components/groups/GroupsPage.tsx](../src/components/groups/GroupsPage.tsx): directory of Groups with search (name, sport, city, state, tags), sport pills ([SportPills.tsx](../src/components/groups/SportPills.tsx): scrolls sideways with arrow buttons and edge fades once the pills overflow), and a state filter. Each Group is a [GroupCard.tsx](../src/components/groups/GroupCard.tsx); its "View Group" button opens the Group page. "Add your Group" opens `/groups/new`. Cards for the viewer's own Groups get a **Your Group** badge and an **Edit Group** button in place of Join; Groups they joined get a **Member** badge and **Leave** (see **Joining**). |
 | `/groups/new` | [app/groups/new/page.tsx](../src/app/groups/new/page.tsx), [app/groups/actions.ts](../src/app/groups/actions.ts) | Signed-in Users only. The Add a Group form ([GroupForm.tsx](../src/components/groups/GroupForm.tsx)). The `addGroup` server action saves it with the User as Group Owner and opens the new Group page. New Groups appear right away (Site Admin approval comes with **Group Approval**). |
-| `/groups/[groupId]/edit` | [app/groups/[groupId]/edit/page.tsx](../src/app/groups/[groupId]/edit/page.tsx) | Signed-in Users only. The same form, filled in, for the Group Owner, opened from **Edit Group** on the Group page. Anyone else gets "Group not found". The `editGroup` server action checks ownership again before saving. The Group's id never changes. |
+| `/groups/[groupId]/edit` | [app/groups/[groupId]/edit/page.tsx](../src/app/groups/[groupId]/edit/page.tsx) | Signed-in Users only. The same form, filled in, for the Group Owner or a Site Admin, opened from **Edit Group** on the Group page. Anyone else gets "Group not found". The `editGroup` server action checks again (`canEditGroup`) before saving. A Site Admin's edits leave the Owner unchanged. The Group's id never changes. |
 | `/groups/[groupId]` | [app/groups/[groupId]/page.tsx](../src/app/groups/[groupId]/page.tsx), [not-found.tsx](../src/app/groups/[groupId]/not-found.tsx) | The Group page, one per Group, loaded with `getGroup(id)` and rendered per request because it checks who is viewing. Renders [GroupPage.tsx](../src/components/groups/GroupPage.tsx): [GroupHero.tsx](../src/components/groups/GroupHero.tsx) (Group banner or branded fallback, sport and location, name, and [GroupActions.tsx](../src/components/groups/GroupActions.tsx): Join, a **Member** badge and Leave for Members, or a **Your Group** badge and **Edit Group** for the Owner) an About row with the description, tags, and [GroupLinks.tsx](../src/components/groups/GroupLinks.tsx), then the members-only area (see **Members-only content**). Unknown ids show "Group not found". |
 | `/sign-in`, `/sign-up` | [app/sign-in/[[...sign-in]]/page.tsx](../src/app/sign-in/[[...sign-in]]/page.tsx), [app/sign-up/[[...sign-up]]/page.tsx](../src/app/sign-up/[[...sign-up]]/page.tsx) | Clerk's `<SignIn>` / `<SignUp>` forms inside [AccountSection.tsx](../src/components/account/AccountSection.tsx). Catch-all folders because Clerk adds its own sub-steps (e.g. `/sign-in/factor-one`). |
 | `/profile` | [app/profile/page.tsx](../src/app/profile/page.tsx), [actions.ts](../src/app/profile/actions.ts) | Signed-in Users only. Renders [ProfileView.tsx](../src/components/account/ProfileView.tsx): Clerk's `<UserProfile>` (name, email, password, Google) with hash routing (tabs switch in the browser, e.g. `/profile#/security`) plus our own tabs: **My Groups** ([MyGroups.tsx](../src/components/account/MyGroups.tsx): the Groups the User owns or joined, from `listMyGroups()`, filterable by All / Owned / Joined) and Notifications ([NotificationSettings.tsx](../src/components/account/NotificationSettings.tsx)), saved by a server action. |
+| `/admin` | [app/admin/page.tsx](../src/app/admin/page.tsx), [actions.ts](../src/app/admin/actions.ts) | Site Admins only (see **Site Admin**); anyone else gets a 404. Rendered per request from `listGroupsForAdmin()`. Renders [components/admin/AdminPage.tsx](../src/components/admin/AdminPage.tsx) and [AdminGroupsTable.tsx](../src/components/admin/AdminGroupsTable.tsx): every Group, newest first, with sport, location, Owner's display name, date added, and **View**, **Edit**, and **Delete** (asks first, then calls the `deleteGroupAsAdmin` server action). Not indexed by search engines. |
 | `/api/webhooks/clerk` | [app/api/webhooks/clerk/route.ts](../src/app/api/webhooks/clerk/route.ts) | Clerk calls this on account create, update, and delete; keeps the `users` table in sync. |
 | `/contact` | [app/contact/page.tsx](../src/app/contact/page.tsx) | Renders [components/contact/ContactPage.tsx](../src/components/contact/ContactPage.tsx): form posted to Formspree. The endpoint is still a placeholder. |
 | anything else | [app/not-found.tsx](../src/app/not-found.tsx) | 404 page with a link home. |
@@ -52,6 +53,8 @@ src/
   components/
     layout/     Site-wide: Header, Footer, ThemeRegistry
     account/    Sign in, sign up, and profile page components
+    admin/      Admin page components
+    common/     Components shared by several pages (ConfirmDialog)
     home/       Home page Sections: Hero, Mission, IAmNow, Merch, Community, Socials
     groups/     Groups page and Group page components
     contact/    Contact page components
@@ -59,7 +62,7 @@ src/
   data/         Static content and constants: groups.ts (Group constants), sports.ts (Sport list), places.ts (countries, US states, Canadian provinces), navLinks.ts
   db/           Database: schema.ts (Drizzle tables) and index.ts (the `db` client)
   lib/          Non-UI logic shared by pages (viewer.ts: who is looking; users.ts: users table; groups.ts: groups table; memberships.ts: memberships table and Members lists; membersOnly.ts: the members-only gate; calendar.ts: Calendar month grids; groupForm.ts: Add / Edit Group form checks; displayName.ts)
-  types/        Shared TypeScript types (e.g. `Group`, `User`)
+  types/        Shared TypeScript types (e.g. `Group`, `User`; globals.d.ts types Clerk's session token claims)
   theme.ts      Brand colors (`colors`) and MUI theme
   proxy.ts      Clerk on every request; protects User-only routes (Next.js 16's name for middleware)
 drizzle/        Generated SQL migrations (committed)
@@ -84,14 +87,14 @@ Groups live in the **`groups`** table (see **Database**). Server code reads them
 | `tags` | Text array, searchable on the Groups page. |
 | `links` | JSON array of up to 3 `{ label, url }`, shown on the Group page. The icon is picked from the URL's site. |
 | `image`, `banner` | Optional. Without them the Group card uses `/logos/OGTC_OGoatG_KC.svg` and the Group page a branded navy banner. |
-| `owner_id` | Required: the Group Owner's Clerk user id. Not a foreign key to `users`, because placeholder Groups use `"site-admin"`. |
+| `owner_id` | Required: the Group Owner's Clerk user id. Not a foreign key to `users`, so a Group doesn't depend on its Owner's row existing (it can be missing locally, where the webhook can't reach). |
 | `created_at`, `updated_at` | The Groups page lists Groups oldest first. |
 
 **Adding and editing.** The form posts to the server actions in [app/groups/actions.ts](../src/app/groups/actions.ts), which read the signed-in User from Clerk and check every field with `parseGroupForm()` in [groupForm.ts](../src/lib/groupForm.ts). That covers required fields (name, sport, description, country, city, and state in the US and Canada), length limits (`GROUP_LIMITS`), a sport from the Sport list, a country and state from the lists in [places.ts](../src/data/places.ts), at most 3 links, and http(s)-only link URLs ("instagram.com/x" gets `https://` added). Then they call `createGroup()` or `updateGroup()` in [lib/groups.ts](../src/lib/groups.ts). A new Group's id is a slug of its name, with `-2`, `-3`, ... added if taken (`new` is reserved). `updateGroup()` only writes when the User owns the Group.
 
 **Sport list:** [src/data/sports.ts](../src/data/sports.ts), alphabetical with **Other** last. Add sports there as they come up. The form links "Don't see your sport?" to the Contact page in a new tab.
 
-Every Group has an Owner. The three placeholder Groups, seeded by a migration so the site has something to show while testing, are owned by `"site-admin"`.
+Every Group has an Owner. The three placeholder Groups seeded for testing (owned by a made-up `"site-admin"` id) were deleted by migration `0006` once real Site Admins existed.
 
 ## Joining
 
@@ -105,7 +108,7 @@ A User joins a Group with **Join** on its Group card or Group page, and becomes 
 ## Accounts
 
 - **Clerk owns sign-in.** Users sign in with an email code, a password, or Google (switched on in the Clerk dashboard, not in code). Names are Clerk's optional first and last name. [layout.tsx](../src/app/layout.tsx) wraps the app in `<ClerkProvider>`, which points at our `/sign-in` and `/sign-up` pages and styles Clerk's forms with the theme's navy, font, and corner radius.
-- **[proxy.ts](../src/proxy.ts)** runs Clerk on every request. Every page is public except those in `isUserOnlyRoute` (currently `/profile`, `/groups/new`, and `/groups/<id>/edit`), which send Visitors to sign in. The proxy is given `signInUrl` and `signUpUrl` so that redirect goes to our `/sign-in` page; without them Clerk redirects to its hosted page on another domain, which errors during client-side navigation. Buttons that lead to a User-only page (e.g. "Add your Group") link Visitors straight to `/sign-in?redirect_url=...` instead.
+- **[proxy.ts](../src/proxy.ts)** runs Clerk on every request. Every page is public except those in `isUserOnlyRoute` (currently `/profile`, `/groups/new`, and `/groups/<id>/edit`), which send Visitors to sign in, and `isSiteAdminRoute` (`/admin`), which also sends Visitors to sign in and gives signed-in Users who aren't Site Admins a 404 (see **Site Admin**). The proxy is given `signInUrl` and `signUpUrl` so that redirect goes to our `/sign-in` page; without them Clerk redirects to its hosted page on another domain, which errors during client-side navigation. Buttons that lead to a User-only page (e.g. "Add your Group") link Visitors straight to `/sign-in?redirect_url=...` instead.
 - **Header:** Visitors get **Sign in** (and **Sign up** in the mobile menu); signed-in Users get Clerk's `<UserButton>` avatar menu with Profile and Sign out. It uses Clerk's `useAuth()` because the Header is a client component.
 - **Display name:** first and last name, or `"Old Goat"` if neither is set. Never fall back to the email: the Members list must not show contact info. Lives in `getDisplayName()` in [displayName.ts](../src/lib/displayName.ts).
 - **Phone numbers** are not collected yet (deferred past the January release), so Notifications are email-only.
@@ -154,15 +157,31 @@ Each environment has its own database, so data and schema changes in one never r
 
 [src/lib/viewer.ts](../src/lib/viewer.ts) decides how the person looking at a Group page relates to it. `getCurrentUserId()` returns the signed-in User's id from the session token (no network call; `null` for a Visitor), and `getGroupRole(group, userId, hasJoined)` turns that into a `GroupRole`: `visitor`, `user`, `member` (has a Membership), or `owner` (owns the Group, which also makes them a Member). The Group page's server component looks up the Membership with `hasJoined()` (skipped for Visitors and the Owner), works out the role, and passes it down, so members-only content and Owner controls can be added by checking the role without restructuring the page. Members-only data must still be checked on the server, never only hidden in the UI.
 
+Being a Site Admin is separate from the `GroupRole` (see **Site Admin**). Permission checks take both: `canSeeMembersOnly(role, siteAdmin)` and `canEditGroup(role, siteAdmin)`. Pages and server actions use these rather than comparing roles by hand, so the rules live in one place.
+
 ## Members-only content
 
 The bottom of the Group page (design **G**) is for Members and the Owner only.
 
-- **The gate:** `getMembersOnlyContent(group, role, userId)` in [membersOnly.ts](../src/lib/membersOnly.ts) is the one place members-only data is loaded. It returns `null` unless `canSeeMembersOnly(role)` ([viewer.ts](../src/lib/viewer.ts)) says the viewer is a Member or the Owner, so for anyone else nothing is queried and nothing reaches the page. The result is a `MembersOnlyContent` ([types/group.ts](../src/types/group.ts)); Announcements and Events get added to it, and to this function, when those features are built.
-- **Members list:** `listGroupMembers()` in [memberships.ts](../src/lib/memberships.ts): the Owner first (if they have a `users` row; the placeholder Groups' `"site-admin"` doesn't), then Members in the order they joined. Each entry is a `GroupMember` with the display name, initials (`getInitials()` in [displayName.ts](../src/lib/displayName.ts)), and whether it's the Owner or the viewer. No user ids or emails.
+- **The gate:** `getMembersOnlyContent(group, role, userId, siteAdmin)` in [membersOnly.ts](../src/lib/membersOnly.ts) is the one place members-only data is loaded. It returns `null` unless `canSeeMembersOnly(role, siteAdmin)` ([viewer.ts](../src/lib/viewer.ts)) says the viewer is a Member, the Owner, or a Site Admin, so for anyone else nothing is queried and nothing reaches the page. The result is a `MembersOnlyContent` ([types/group.ts](../src/types/group.ts)); Announcements and Events get added to it, and to this function, when those features are built.
+- **Members list:** `listGroupMembers()` in [memberships.ts](../src/lib/memberships.ts): the Owner first (if they have a `users` row), then Members in the order they joined. Each entry is a `GroupMember` with the display name, initials (`getInitials()` in [displayName.ts](../src/lib/displayName.ts)), and whether it's the Owner or the viewer. No emails, and no user ids except for Site Admins, who get each non-Owner's `userId` so they can remove them.
 - **Layout:** [MembersOnlySection.tsx](../src/components/groups/MembersOnlySection.tsx). Left column: [NextUpCard.tsx](../src/components/groups/NextUpCard.tsx) and [GroupAnnouncements.tsx](../src/components/groups/GroupAnnouncements.tsx); right column: [GroupCalendar.tsx](../src/components/groups/GroupCalendar.tsx) and [MembersCard.tsx](../src/components/groups/MembersCard.tsx) (avatars and a **See all** dialog). Next up and Announcements show empty states until their features exist.
 - **Non-members** (`content` is `null`) get [JoinPrompt.tsx](../src/components/groups/JoinPrompt.tsx) in place of Next up (a `prompt` look of [JoinButton.tsx](../src/components/groups/JoinButton.tsx): **Join Group**, or **Sign in to join** for Visitors) and locked versions of the rest: fixed gray MUI `Skeleton` placeholders (always the same, so they reveal nothing), a Calendar stuck on this month (keyed on `locked`, so it starts on this month again after joining), and a [LockedNote.tsx](../src/components/groups/LockedNote.tsx) under each. While the join saves, the prompt's button shows **Joining…**; joining revalidates the page, which then renders with the content.
 - **Dates:** [calendar.ts](../src/lib/calendar.ts) builds month grids from `YYYY-MM-DD` keys and spells month names out by hand (no `Intl`), so server and browser render the same text. The page passes the server's today to the Calendar for the first render; `useSyncExternalStore` then switches to the viewer's own today.
+
+## Site Admin
+
+Site Admins are Old Goat Athletics staff who moderate Groups. Being one is not a `GroupRole`: a Site Admin isn't a Member of a Group unless they join it, but gets extra powers on every Group.
+
+- **Making someone a Site Admin:** in the Clerk dashboard, open the User and set their **public metadata** to `{ "role": "admin" }`. Do it in each Clerk instance (Development for local and previews, Production for the live site). Users can't change their own public metadata. Removing the key takes the role away. The change reaches the session token when it next refreshes (about a minute), or right away after signing out and in.
+- **Session token:** Clerk dashboard → Sessions → Customize session token must include `{ "metadata": "{{user.public_metadata}}" }`. That puts the role in the token, so `isSiteAdmin()` in [viewer.ts](../src/lib/viewer.ts) reads it with no network call, and it works the same on every Neon branch. [types/globals.d.ts](../src/types/globals.d.ts) types the claim. The proxy uses the same check (`hasSiteAdminRole()`).
+- **What they can do:**
+  - **Edit any Group.** **Edit Group** shows on the Group page hero (next to Join or Leave) and as an icon on every Group card. `updateGroup()` in [groups.ts](../src/lib/groups.ts) takes a `GroupEditor` and skips the ownership check for Site Admins.
+  - **Delete any Group** from the Admin page. `deleteGroup()` removes the row, and its Memberships go with it (`on delete cascade`).
+  - **See members-only content** on every Group without joining (`canSeeMembersOnly`).
+  - **Remove Members.** The Members dialog shows **Remove** next to everyone but the Owner. It asks first ([ConfirmDialog.tsx](../src/components/common/ConfirmDialog.tsx)), then calls the `removeMember` server action. Removing works like Leave, and the Member can join again.
+- **What they can't see:** Users' emails. The site never shows contact info; the Clerk dashboard has it.
+- **Checked on the server, every time:** the proxy guards `/admin`, the Admin page checks `isSiteAdmin()` again, and every admin server action (`deleteGroupAsAdmin`, `removeMember`, `editGroup`) checks the role before doing anything. The Header's **Admin** link (in the avatar menu and the mobile menu) reads `publicMetadata` in the browser, but only decides whether to show the link.
 
 ## Checks (required before work is done)
 

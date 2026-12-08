@@ -1,13 +1,14 @@
 import 'server-only'
 import { cache } from 'react'
-import { and, asc, eq, isNotNull, like, or } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, like, or } from 'drizzle-orm'
 import { getDb } from '../db'
-import { groups } from '../db/schema'
+import { groups, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
-import type { Group, GroupListing, KnownCity } from '../types/group'
+import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
+import { formatShortDate } from './calendar'
 import type { GroupInput } from './groupForm'
 import { listJoinedGroupIds } from './memberships'
-import { getGroupRole } from './viewer'
+import { canEditGroup, getGroupRole } from './viewer'
 
 /** Paths under /groups that a Group id must never take. */
 const RESERVED_IDS = new Set(['new'])
@@ -79,17 +80,55 @@ export async function createGroup(input: GroupInput, ownerId: string): Promise<s
   return id
 }
 
+/** Who is editing a Group: the signed-in User, and whether they're a Site Admin (see `isSiteAdmin`). */
+export interface GroupEditor {
+  userId: string
+  siteAdmin: boolean
+}
+
 /**
- * Saves changes to a Group, but only if `ownerId` owns it. Returns false when there is no such
- * Group or it belongs to someone else. The id stays the same, so links to the Group page keep working.
+ * Saves changes to a Group, but only if the editor owns it or is a Site Admin. Returns false when
+ * there is no such Group or the editor may not change it. The Owner and the id stay the same, so
+ * links to the Group page keep working.
  */
-export async function updateGroup(id: string, ownerId: string, input: GroupInput): Promise<boolean> {
+export async function updateGroup(id: string, editor: GroupEditor, input: GroupInput): Promise<boolean> {
   const updated = await getDb()
     .update(groups)
     .set({ ...input, updatedAt: new Date() })
-    .where(and(eq(groups.id, id), eq(groups.ownerId, ownerId)))
+    .where(editor.siteAdmin ? eq(groups.id, id) : and(eq(groups.id, id), eq(groups.ownerId, editor.userId)))
     .returning({ id: groups.id })
   return updated.length > 0
+}
+
+/**
+ * Deletes a Group and, through the foreign key, its Memberships. Only Site Admins may do this;
+ * callers check first. Returns false when there was no such Group.
+ */
+export async function deleteGroup(id: string): Promise<boolean> {
+  const deleted = await getDb().delete(groups).where(eq(groups.id, id)).returning({ id: groups.id })
+  return deleted.length > 0
+}
+
+/** Every Group for the Admin page, newest first, with its Owner's display name. */
+export async function listGroupsForAdmin(): Promise<AdminGroup[]> {
+  const rows = await getDb()
+    .select({
+      id: groups.id,
+      name: groups.name,
+      sport: groups.sport,
+      city: groups.city,
+      state: groups.state,
+      ownerName: users.displayName,
+      createdAt: groups.createdAt,
+    })
+    .from(groups)
+    .leftJoin(users, eq(users.id, groups.ownerId))
+    .orderBy(desc(groups.createdAt), asc(groups.name))
+  return rows.map(({ city, state, createdAt, ...group }) => ({
+    ...group,
+    location: [city, state].filter(Boolean).join(', '),
+    added: formatShortDate(createdAt),
+  }))
 }
 
 /** Every distinct city, state, and country Groups are in, sorted by city. */
@@ -103,16 +142,21 @@ export async function listKnownCities(): Promise<KnownCity[]> {
 }
 
 /**
- * Every Group for the Groups page, marked with whether `userId` owns it or has joined it. Owner ids
- * stay on the server.
+ * Every Group for the Groups page, marked with whether `userId` owns it, has joined it, or can edit
+ * it (`siteAdmin` can edit all of them). Owner ids stay on the server.
  */
-export async function listGroupsFor(userId: string | null): Promise<GroupListing[]> {
+export async function listGroupsFor(userId: string | null, siteAdmin: boolean): Promise<GroupListing[]> {
   const [all, joined] = await Promise.all([
     listGroups(),
     userId ? listJoinedGroupIds(userId) : new Set<string>(),
   ])
   return all.map(({ ownerId, ...group }) => {
     const role = getGroupRole({ ownerId }, userId, joined.has(group.id))
-    return { ...group, isOwner: role === 'owner', isMember: role === 'member' }
+    return {
+      ...group,
+      isOwner: role === 'owner',
+      isMember: role === 'member',
+      canEdit: canEditGroup(role, siteAdmin),
+    }
   })
 }

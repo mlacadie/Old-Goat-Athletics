@@ -17,6 +17,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #1 | **Accounts** | Sign up, sign in, sign out, profile with contact info | Next.js Migration | Done |
 | #2 | **Group Pages** | Each Group gets its own page, opened from its Group card | Next.js Migration | Done |
 | #3 | **Add a Group** | Signed-in Users add their own Group to the directory | Accounts | Done |
+| #30 | **Site Admin** | Old Goat staff can edit or delete any Group and see every Group's members-only content | Add a Group, Members-only Content | Done |
 | #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Planned |
 | #20 | **Group Images** | Owners upload a Group image and Group banner | Add a Group | Planned |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
@@ -28,7 +29,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Planned |
 | #11 | **Shopify Store** | Replace the Merch placeholder with a real store | – | Planned |
 
-**Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Group Approval (before launch) → Joining → Members-only Content → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration.
+**Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Site Admin → Group Approval (before launch) → Joining → Members-only Content → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration.
 
 When a feature ships, change its status here, close its issue, and remove the **(planned)** marker from its terms in the glossary.
 
@@ -100,13 +101,30 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 **Done when:** a User can add a Group, see it on the Groups page, open its Group page, and edit it.
 
+## 3a. Site Admin
+
+**What it is:** Old Goat Athletics staff (the site owner and 3 staff to start) get a **Site Admin** role so they can moderate Groups. This is the foundation **Group Approval** builds on.
+
+- **Becoming a Site Admin:** `{ "role": "admin" }` in the User's Clerk **public metadata**, set by hand in the Clerk dashboard (separately for the Development and Production instances). Users can't edit their own public metadata. The role is added to the session token, so checking it needs no extra lookup, and it works the same on production, previews, and local dev (no per-Neon-branch data).
+- **Being a Site Admin is not a Group role.** A Site Admin isn't a Member of every Group; they have extra powers on top of whatever their role in a Group is (Visitor, User, Member, Owner).
+- **Edit any Group:** Site Admins see **Edit Group** on every Group card and Group page, and can save changes to any Group. The Owner stays the Owner.
+- **Delete any Group:** Site Admins can delete a Group, after a confirmation. Its Memberships go with it.
+- **Members-only content:** Site Admins see every Group's members-only content without joining.
+- **Admin page:** `/admin`, Site Admins only, lists every Group (name, Owner's display name, date added) with links to view, edit, or delete. **Group Approval** adds its pending queue here. Linked from the Header's avatar menu for Site Admins only.
+- **Checked on the server:** the proxy protects `/admin`, and every page and server action checks the role again. Hiding buttons is never the protection.
+- **Remove Members:** Site Admins can remove a Member from any Group (moderation). Removing someone works like Leave: their Membership and its Notifications end.
+- **No contact info:** Site Admins don't see Users' emails on the site. The Clerk dashboard already shows them, and the site never shows contact info.
+- **Placeholder Groups:** **decided:** the three placeholder Groups owned by the made-up `"site-admin"` id are deleted by a migration. Moving them to a real account wasn't possible in one migration, because Clerk user ids differ between the Development and Production instances. Staff add real Groups instead.
+
+**Done when:** a User with the admin role can open `/admin`, edit and delete any Group, remove Members, and see any Group's members-only content; everyone else can't, even by calling the server actions directly; and no Group is owned by `"site-admin"`.
+
 ## 3b. Group Approval
 
 **What it is:** Before the site goes live, a Site Admin approves new Groups so nobody can list just anything (spam, duplicates, junk).
 
 - New Groups start as **pending**: hidden from the Groups page, but their Owner can see and edit them.
 - A Site Admin sees pending Groups and approves or rejects each one.
-- Decide how someone becomes a Site Admin (e.g. an `admin` role in Clerk public metadata), whether editing an approved Group sends it back for review, and whether the Owner gets an email when their Group is approved or rejected.
+- Site Admins come from **Site Admin**. Decide whether editing an approved Group sends it back for review, and whether the Owner gets an email when their Group is approved or rejected.
 
 **Done when:** a Group added by a User only appears on the Groups page after a Site Admin approves it.
 

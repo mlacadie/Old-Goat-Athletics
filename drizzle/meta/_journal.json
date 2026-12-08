@@ -43,6 +43,13 @@
       "when": 1795372578096,
       "tag": "0005_create_memberships",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796689120786,
+      "tag": "0006_delete_placeholder_groups",
+      "breakpoints": true
     }
   ]
 }

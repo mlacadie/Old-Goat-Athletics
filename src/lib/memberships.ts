@@ -68,12 +68,14 @@ export async function listMyGroups(userId: string): Promise<MyGroup[]> {
 
 /**
  * A Group's Members list, for its Members only (see `getMembersOnlyContent`): the Owner first,
- * then everyone else who joined, earliest first. Display names only. The Owner is left out when they
- * have no account row (the placeholder Groups' "site-admin"; real Owners get one in `addGroup`).
+ * then everyone else who joined, earliest first. Display names only, plus, for a Site Admin
+ * (`siteAdmin`), each Member's user id so they can remove them. The Owner is left out when they have
+ * no account row (Owners get one in `addGroup`, or when they open their Group page).
  */
 export async function listGroupMembers(
   group: Pick<Group, 'id' | 'ownerId'>,
   viewerId: string,
+  siteAdmin: boolean,
 ): Promise<GroupMember[]> {
   const db = getDb()
   const [owner, joined] = await Promise.all([
@@ -85,11 +87,15 @@ export async function listGroupMembers(
       .where(and(eq(memberships.groupId, group.id), ne(memberships.userId, group.ownerId)))
       .orderBy(asc(memberships.joinedAt), asc(users.displayName)),
   ])
-  return [...owner, ...joined].map((row, index) => ({
-    key: `member-${index}`,
-    name: row.name,
-    initials: getInitials(row.name),
-    isOwner: row.id === group.ownerId,
-    isViewer: row.id === viewerId,
-  }))
+  return [...owner, ...joined].map((row, index) => {
+    const isOwner = row.id === group.ownerId
+    return {
+      key: `member-${index}`,
+      name: row.name,
+      initials: getInitials(row.name),
+      isOwner,
+      isViewer: row.id === viewerId,
+      ...(siteAdmin && !isOwner && { userId: row.id }),
+    }
+  })
 }
