@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Alert, Button, Snackbar } from '@mui/material'
+import { signInPath } from '../../data/navLinks'
 import {
   JoinRequestContext,
   useJoinRequestToggle,
@@ -83,7 +84,7 @@ function SignInToRequest({ tone }: { tone: Tone }) {
   const pathname = usePathname()
   const look = LOOKS[tone].request
   return (
-    <Button component={Link} href={`/sign-in?redirect_url=${encodeURIComponent(pathname)}`} variant={look.variant} sx={look.sx}>
+    <Button component={Link} href={signInPath(pathname)} variant={look.variant} sx={look.sx}>
       Request to join
     </Button>
   )

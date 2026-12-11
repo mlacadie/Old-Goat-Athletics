@@ -3,7 +3,6 @@
 import { useState, useSyncExternalStore, useTransition } from 'react'
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   Chip,
@@ -23,6 +22,7 @@ import { approveRequest, declineRequest, resetInviteLink } from '../../app/group
 import { colors } from '../../theme'
 import type { PendingJoinRequest, PrivateGroupRequests } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
+import PersonAvatar from './PersonAvatar'
 import { panelHeadingSx, panelSx } from './styles'
 
 const subscribeToNothing = () => () => {}
@@ -51,14 +51,7 @@ function RequestRow({ groupId, request }: { groupId: string; request: PendingJoi
   return (
     <Stack component="li" spacing={1}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-        <Avatar
-          aria-hidden="true"
-          src={request.imageUrl ?? undefined}
-          alt=""
-          sx={{ bgcolor: colors.navy, color: '#fff', width: 40, height: 40, fontSize: '0.82rem', fontWeight: 700 }}
-        >
-          {request.initials}
-        </Avatar>
+        <PersonAvatar imageUrl={request.imageUrl} initials={request.initials} />
         <Typography sx={{ flexGrow: 1, fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{request.name}</Typography>
         <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
           {/* The span lets the tooltip work while the button is disabled. */}

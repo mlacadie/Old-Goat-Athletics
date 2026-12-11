@@ -40,11 +40,27 @@ export async function listGroups(): Promise<Group[]> {
   return rows.map(toGroup)
 }
 
+/** One Group's row, cached per request, so everything a page needs from it costs one query. */
+const getGroupRow = cache(async (id: string): Promise<GroupRow | undefined> => {
+  const [row] = await getDb().select().from(groups).where(eq(groups.id, id))
+  return row
+})
+
 /** One Group by its id, or undefined. Cached per request, so metadata and the page share one query. */
 export const getGroup = cache(async (id: string): Promise<Group | undefined> => {
-  const [row] = await getDb().select().from(groups).where(eq(groups.id, id))
+  const row = await getGroupRow(id)
   return row ? toGroup(row) : undefined
 })
+
+/**
+ * A private Group's invite token, or null (public Groups have none). Kept out of `Group` so it never
+ * reaches the browser by accident: only the Owner's and Site Admins' Requests card, and the check
+ * of an invite link, ask for it. Shares `getGroup`'s query.
+ */
+export async function getInviteToken(groupId: string): Promise<string | null> {
+  const row = await getGroupRow(groupId)
+  return row?.visibility === 'private' ? row.inviteToken : null
+}
 
 /** A URL-safe slug from a Group name: "Old Goats & Friends!" becomes "old-goats-and-friends". */
 function slugify(name: string): string {

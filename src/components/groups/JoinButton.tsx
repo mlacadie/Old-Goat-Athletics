@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Button, Stack } from '@mui/material'
 import { colors } from '../../theme'
+import { signInPath } from '../../data/navLinks'
 import ConfirmDialog from '../common/ConfirmDialog'
 import MemberChip from './MemberChip'
 import { MembershipErrorSnackbar } from './GroupMembership'
@@ -69,7 +70,7 @@ function SignInToJoin({ tone }: { tone: Tone }) {
   const pathname = usePathname()
   const look = LOOKS[tone].join
   return (
-    <Button component={Link} href={`/sign-in?redirect_url=${encodeURIComponent(pathname)}`} variant={look.variant} sx={look.sx}>
+    <Button component={Link} href={signInPath(pathname)} variant={look.variant} sx={look.sx}>
       {LOOKS[tone].signIn}
     </Button>
   )

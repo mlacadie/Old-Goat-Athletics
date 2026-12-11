@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomBytes } from 'node:crypto'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm'
 import { getDb } from '../db'
 import { groups, joinRequests, memberships, users } from '../db/schema'
 import type { PendingJoinRequest } from '../types/group'
@@ -18,7 +18,7 @@ export function newInviteToken(): string {
 }
 
 /** Runs a statement that selects one boolean `ok` column, and returns it. */
-async function selectOk(query: ReturnType<typeof sql>): Promise<boolean> {
+async function selectOk(query: SQL): Promise<boolean> {
   const result = await getDb().execute<{ ok: boolean }>(query)
   return result.rows[0]?.ok === true
 }
@@ -102,15 +102,6 @@ export async function listPendingRequests(groupId: string): Promise<PendingJoinR
     .where(eq(joinRequests.groupId, groupId))
     .orderBy(asc(joinRequests.requestedAt), asc(users.displayName))
   return rows.map((row) => ({ ...row, initials: getInitials(row.name) }))
-}
-
-/** A private Group's invite token, or null (public Groups have none). Owner and Site Admins only. */
-export async function getInviteToken(groupId: string): Promise<string | null> {
-  const [row] = await getDb()
-    .select({ inviteToken: groups.inviteToken })
-    .from(groups)
-    .where(and(eq(groups.id, groupId), eq(groups.visibility, 'private')))
-  return row?.inviteToken ?? null
 }
 
 /**

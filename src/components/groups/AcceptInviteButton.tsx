@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Alert, Button, Snackbar } from '@mui/material'
+import { signInPath } from '../../data/navLinks'
 import { acceptGroupInvite } from '../../app/groups/actions'
 import { groupPath, invitePath } from '../../data/groups'
 import { heroButtonSx, promptButtonSx } from './styles'
@@ -34,7 +35,7 @@ export default function AcceptInviteButton({
     return (
       <Button
         component={Link}
-        href={`/sign-in?redirect_url=${encodeURIComponent(invitePath(groupId, invite))}`}
+        href={signInPath(invitePath(groupId, invite))}
         variant="contained"
         sx={LOOKS[tone]}
       >
