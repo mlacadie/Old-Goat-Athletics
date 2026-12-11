@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Box, Container, Stack, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { colors } from '../../theme'
-import type { Group } from '../../types/group'
+import type { Group, PrivateGroupAccess } from '../../types/group'
 import type { GroupRole } from '../../lib/viewer'
 import { DEFAULT_GROUP_IMAGE } from '../../data/groups'
 import GroupActions from './GroupActions'
@@ -19,9 +19,27 @@ const backLinkStyle = {
 }
 
 
-/** The top of a Group page: Group banner (or the branded fallback), sport and location, name, and Join. */
-export default function GroupHero({ group, role, canEdit }: { group: Group; role: GroupRole; canEdit: boolean }) {
-  const kicker = [group.sport, [group.city, group.state].filter(Boolean).join(', ')]
+/**
+ * The top of a Group page: Group banner (or the branded fallback), sport, location, and whether it's
+ * private, name, and Join (Request to join on private Groups; see `GroupActions`).
+ */
+export default function GroupHero({
+  group,
+  role,
+  canEdit,
+  access,
+}: {
+  group: Group
+  role: GroupRole
+  canEdit: boolean
+  /** Set on private Groups only. */
+  access?: PrivateGroupAccess
+}) {
+  const kicker = [
+    group.sport,
+    [group.city, group.state].filter(Boolean).join(', '),
+    group.visibility === 'private' && 'Private',
+  ]
     .filter(Boolean)
     .join(' · ')
 
@@ -86,7 +104,7 @@ export default function GroupHero({ group, role, canEdit }: { group: Group; role
               {group.name}
             </Typography>
           </Stack>
-          <GroupActions groupId={group.id} role={role} canEdit={canEdit} />
+          <GroupActions groupId={group.id} role={role} canEdit={canEdit} access={access} />
         </Stack>
       </Container>
     </Box>

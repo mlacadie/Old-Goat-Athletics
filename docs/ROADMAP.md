@@ -23,7 +23,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #20 | **Group Images** | Owners upload a Group image and Group banner | Add a Group | Planned |
 | #38 | **Group Gallery** | Owners upload a small gallery of photos to preview their Group | Group Images | Planned |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
-| #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Planned |
+| #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Done |
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
 | #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Planned |
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Planned |
@@ -191,7 +191,14 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Group page and Group card show **Request to join** (or **Requested**) instead of **Join** for private Groups.
 - The Owner sees pending requests and approves or declines each one. Site Admins can manage requests and invites on any Group.
 - **Checked on the server:** joining a private Group without an accepted invite or approved request is refused, even by calling the server action directly.
-- **Open:** Is a private Group still listed on the Groups page with its public info, or hidden from everyone but its Members? How does an Owner invite someone: by email (including people without an account), a shareable invite link, or picking an existing User? Do invites and requests expire, and can a declined User request again? Does the Owner get a Notification for new requests, and the User when approved or declined? When a private Group switches to public, are pending requests approved automatically?
+- **Decided:**
+  - Private Groups stay listed on the Groups page with their public info, marked **Private**. Their card's **Join** (or **Requested**) just opens the Group page, where non-members request to join. On the Group page, non-members see the hero and About row, then, below the divider, only a big lock, "This is a private Group", and **Request to join** (no locked placeholders of the cards). Sending a request shows a small "Request sent" message.
+  - Owners invite with a shareable **invite link** (the Group page plus a secret token), copied from the card under Members on the Group page. Anyone who opens it can **Accept invite**; Visitors sign in first. **Reset link** makes old links stop working.
+  - Requests and invites don't expire. A declined User can request again, and a User can cancel their own request (click **Requested**).
+  - Only the Owner picks public or private; a Site Admin editing someone else's Group leaves it unchanged. Site Admins can approve and decline requests and reset the invite link on any private Group.
+  - Switching a private Group to public drops its pending requests (those Users can then join themselves) and its invite link.
+  - No Notifications about requests yet: the Owner sees them on the Group page. Revisit with **Notifications**.
+  - Leaving a private Group asks first, since getting back in takes a new invite or request.
 
 **Done when:** an Owner can make their Group private; Users can only join it through an accepted invite or an approved request; and public Groups work exactly as they do today.
 
@@ -307,7 +314,8 @@ Notification ──> User (recipient), Announcement | Event (source)
 | Entity | Key fields |
 | --- | --- |
 | **User** | id, display name, email, phone (optional), notification preferences, created at |
-| **Group** | id (slug), name, sport, city, state, country, description, tags, visibility (public / private, planned), links (up to 3, each label + URL), image (optional), banner (optional), owner (User, required), created at |
+| **Group** | id (slug), name, sport, city, state, country, description, tags, visibility (public / private), invite token (private Groups only), links (up to 3, each label + URL), image (optional), banner (optional), owner (User, required), created at |
+| **Join request** | user, group, requested at. Stored in the `join_requests` table: at most one pending per User and Group. Approving makes a Membership; declining deletes it. |
 | **Membership** | user, group, joined at. Stored in the `memberships` table. The Owner has no Membership (ownership is `Group.owner`); a role column (e.g. co-admins) may come later. |
 | **Announcement** | id, group, author, title, body, created/updated at |
 | **Event** | id, group, author, title, description, location, starts at, ends at, cancelled |

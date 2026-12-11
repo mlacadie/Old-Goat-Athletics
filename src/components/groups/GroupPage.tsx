@@ -1,12 +1,14 @@
 import { Box, Chip, Container, Stack, Typography } from '@mui/material'
 import { colors } from '../../theme'
-import type { Group, MembersOnlyContent } from '../../types/group'
+import type { Group, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
 import type { DateKey } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
 import GroupHero from './GroupHero'
 import { GroupMembershipProvider } from './GroupMembership'
 import GroupLinks from './GroupLinks'
+import { GroupJoinRequestProvider } from './JoinRequestButton'
 import MembersOnlySection from './MembersOnlySection'
+import PrivateGroupLock from './PrivateGroupLock'
 
 interface Props {
   group: Group
@@ -15,52 +17,63 @@ interface Props {
   canEdit: boolean
   /** Null unless the viewer is a Member, the Owner, or a Site Admin. */
   membersOnly: MembersOnlyContent | null
+  /** Set on private Groups only: how a viewer who isn't a Member can get in. */
+  access?: PrivateGroupAccess
   today: DateKey
 }
 
-/** One Group's page: its public info for everyone, then the members-only area (locked for non-members). */
-export default function GroupPage({ group, role, canEdit, membersOnly, today }: Props) {
+/**
+ * One Group's page: its public info for everyone, then the members-only area (locked for
+ * non-members). On a private Group, non-members get the private Group lock in its place instead.
+ */
+export default function GroupPage({ group, role, canEdit, membersOnly, access, today }: Props) {
   const links = group.links ?? []
 
   return (
     <GroupMembershipProvider groupId={group.id} initiallyMember={role === 'member'}>
-      <GroupHero group={group} role={role} canEdit={canEdit} />
-      <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: colors.bone }}>
-        <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={{ xs: 4, md: 6 }}
-            sx={{ alignItems: 'flex-start', pb: { xs: 4, md: 5 }, borderBottom: `1px solid ${colors.grayLight}` }}
-          >
-            <Stack spacing={2.5} sx={{ flex: { md: '2 1 520px' }, minWidth: 0 }}>
-              {group.tags.length > 0 && (
-                <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', listStyle: 'none', m: 0, p: 0 }}>
-                  {group.tags.map((tag) => (
-                    <li key={tag}>
-                      <Chip
-                        label={tag}
-                        size="small"
-                        sx={{ bgcolor: 'rgba(0,50,100,0.1)', color: colors.navy, fontWeight: 600 }}
-                      />
-                    </li>
-                  ))}
-                </Stack>
-              )}
-              <Typography sx={{ fontSize: { xs: '1rem', md: '1.08rem' }, lineHeight: 1.7, color: '#2b3442' }}>
-                {group.description}
-              </Typography>
+      <GroupJoinRequestProvider groupId={group.id} initiallyRequested={access?.requested ?? false}>
+        <GroupHero group={group} role={role} canEdit={canEdit} access={access} />
+        <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: colors.bone }}>
+          <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={{ xs: 4, md: 6 }}
+              sx={{ alignItems: 'flex-start', pb: { xs: 4, md: 5 }, borderBottom: `1px solid ${colors.grayLight}` }}
+            >
+              <Stack spacing={2.5} sx={{ flex: { md: '2 1 520px' }, minWidth: 0 }}>
+                {group.tags.length > 0 && (
+                  <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', listStyle: 'none', m: 0, p: 0 }}>
+                    {group.tags.map((tag) => (
+                      <li key={tag}>
+                        <Chip
+                          label={tag}
+                          size="small"
+                          sx={{ bgcolor: 'rgba(0,50,100,0.1)', color: colors.navy, fontWeight: 600 }}
+                        />
+                      </li>
+                    ))}
+                  </Stack>
+                )}
+                <Typography sx={{ fontSize: { xs: '1rem', md: '1.08rem' }, lineHeight: 1.7, color: '#2b3442' }}>
+                  {group.description}
+                </Typography>
+              </Stack>
+              {links.length > 0 && <GroupLinks links={links} />}
             </Stack>
-            {links.length > 0 && <GroupLinks links={links} />}
-          </Stack>
-          <MembersOnlySection
-            groupId={group.id}
-            groupName={group.name}
-            role={role}
-            content={membersOnly}
-            today={today}
-          />
-        </Container>
-      </Box>
+            {access && membersOnly === null ? (
+              <PrivateGroupLock groupId={group.id} groupName={group.name} signedIn={role !== 'visitor'} access={access} />
+            ) : (
+              <MembersOnlySection
+                groupId={group.id}
+                groupName={group.name}
+                role={role}
+                content={membersOnly}
+                today={today}
+              />
+            )}
+          </Container>
+        </Box>
+      </GroupJoinRequestProvider>
     </GroupMembershipProvider>
   )
 }

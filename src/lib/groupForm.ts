@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { MAX_GROUP_LINKS } from '../data/groups'
 import { isCountry, REGIONS } from '../data/places'
 import { isSport } from '../data/sports'
-import type { GroupLink } from '../types/group'
+import type { GroupLink, GroupVisibility } from '../types/group'
 
 /** Length and count limits for the Add / Edit Group form. The form shows them; the server enforces them. */
 export const GROUP_LIMITS = {
@@ -27,6 +27,11 @@ export interface GroupInput {
   description: string
   tags: string[]
   links: GroupLink[]
+  /**
+   * Public or private. Missing when the form doesn't offer the choice (a Site Admin editing someone
+   * else's Group), which keeps the Group as it is; a new Group without it is public.
+   */
+  visibility?: GroupVisibility
 }
 
 export type GroupFormField =
@@ -38,6 +43,7 @@ export type GroupFormField =
   | 'description'
   | 'tags'
   | 'links'
+  | 'visibility'
 
 /** One message per field that needs fixing, plus `form` for anything else. */
 export type GroupFormErrors = Partial<Record<GroupFormField | 'form', string>>
@@ -162,6 +168,12 @@ export function parseGroupForm(
   const { links, error: linksError } = parseLinks(formData)
   if (linksError) errors.links = linksError
 
+  // Absent when the form doesn't offer the choice; see `GroupInput.visibility`.
+  const visibilityField = formData.get('visibility')
+  let visibility: GroupVisibility | undefined
+  if (visibilityField === 'public' || visibilityField === 'private') visibility = visibilityField
+  else if (visibilityField !== null) errors.visibility = 'Choose public or private.'
+
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   return {
     ok: true,
@@ -174,6 +186,7 @@ export function parseGroupForm(
       description,
       tags,
       links,
+      ...(visibility && { visibility }),
     },
   }
 }

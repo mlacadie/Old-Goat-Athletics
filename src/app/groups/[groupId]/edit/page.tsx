@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import GroupForm from '../../../../components/groups/GroupForm'
 import { groupPath } from '../../../../data/groups'
 import { getGroup, listKnownCities } from '../../../../lib/groups'
-import { canEditGroup, getCurrentUserId, getGroupRole, isSiteAdmin } from '../../../../lib/viewer'
+import { canEditGroup, canSetVisibility, getCurrentUserId, getGroupRole, isSiteAdmin } from '../../../../lib/viewer'
 import { editGroup } from '../../actions'
 
 type Props = { params: Promise<{ groupId: string }> }
@@ -35,6 +35,7 @@ export default async function Page({ params }: Props) {
       cancelHref={groupPath(group.id)}
       group={group}
       knownCities={await listKnownCities()}
+      canSetVisibility={canSetVisibility(role)}
       action={editGroup.bind(null, group.id)}
     />
   )

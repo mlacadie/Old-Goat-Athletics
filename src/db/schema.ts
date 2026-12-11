@@ -40,6 +40,16 @@ export const groups = pgTable('groups', {
    * Owner's row existing (it may be missing in local development, where the Clerk webhook can't reach).
    */
   ownerId: text('owner_id').notNull(),
+  /**
+   * Who can join: anyone joins a `public` Group instantly; a `private` Group only through its
+   * invite link or a Request to join the Owner approves (see `joinRequests`).
+   */
+  visibility: text('visibility', { enum: ['public', 'private'] }).notNull().default('public'),
+  /**
+   * The secret in a private Group's invite link; null for public Groups. Resetting it stops old
+   * invite links working. Only the Owner and Site Admins ever see it.
+   */
+  inviteToken: text('invite_token').unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
@@ -64,5 +74,28 @@ export const memberships = pgTable(
     primaryKey({ columns: [table.userId, table.groupId] }),
     // The primary key covers "this User's Groups"; this covers "this Group's Members".
     index('memberships_group_id_idx').on(table.groupId),
+  ],
+)
+
+/**
+ * A Request to join: a User asking to join a private Group. Approving it (the Owner or a Site Admin)
+ * makes a Membership and deletes the request; declining just deletes it, so the User can ask again.
+ * At most one pending request per User and Group. Rows go away with their User or Group.
+ */
+export const joinRequests = pgTable(
+  'join_requests',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.groupId] }),
+    // The primary key covers "this User's requests"; this covers "this Group's requests".
+    index('join_requests_group_id_idx').on(table.groupId),
   ],
 )

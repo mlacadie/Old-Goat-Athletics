@@ -49,3 +49,16 @@ export function canSeeMembersOnly(role: GroupRole, siteAdmin: boolean): boolean 
 export function canEditGroup(role: GroupRole, siteAdmin: boolean): boolean {
   return siteAdmin || role === 'owner'
 }
+
+/**
+ * Only the Owner chooses whether their Group is public or private. A Site Admin editing someone
+ * else's Group leaves it as it is.
+ */
+export function canSetVisibility(role: GroupRole): boolean {
+  return role === 'owner'
+}
+
+/** The Owner and Site Admins see a private Group's Requests to join and its invite link, and act on them. */
+export function canManageRequests(role: GroupRole, siteAdmin: boolean): boolean {
+  return canEditGroup(role, siteAdmin)
+}

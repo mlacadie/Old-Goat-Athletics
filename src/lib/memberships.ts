@@ -6,15 +6,16 @@ import type { Group, GroupMember, MyGroup } from '../types/group'
 import { getInitials } from './displayName'
 
 /**
- * Makes `userId` a Member of the Group. Does nothing if they already are, own the Group, or there
- * is no such Group, so a double-click or a stale page can't fail. The User's row must already
- * exist (see `ensureUser` in users.ts).
+ * Makes `userId` a Member of a public Group. Does nothing if they already are, own the Group, or there
+ * is no such Group, so a double-click or a stale page can't fail. Never joins a private Group: those
+ * take an approved request or an invite (see joinRequests.ts). The User's row must already exist
+ * (see `ensureUser` in users.ts).
  */
 export async function addMembership(userId: string, groupId: string): Promise<void> {
   await getDb().execute(sql`
     insert into ${memberships} (${sql.identifier(memberships.userId.name)}, ${sql.identifier(memberships.groupId.name)})
     select ${userId}, ${groups.id} from ${groups}
-    where ${groups.id} = ${groupId} and ${groups.ownerId} <> ${userId}
+    where ${groups.id} = ${groupId} and ${groups.ownerId} <> ${userId} and ${groups.visibility} = 'public'
     on conflict do nothing
   `)
 }

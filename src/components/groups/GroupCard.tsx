@@ -4,25 +4,28 @@ import Link from 'next/link'
 import { Box, Button, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import { colors } from '../../theme'
 import { DEFAULT_GROUP_IMAGE, editGroupPath, groupPath } from '../../data/groups'
 import type { GroupListing } from '../../types/group'
 import JoinButton, { type JoinStatus } from './JoinButton'
 import MemberChip from './MemberChip'
 import YourGroupChip from './YourGroupChip'
-
-const actionButtonSx = { flex: 1, px: 2 }
+import { cardActionButtonSx as actionButtonSx } from './styles'
 
 /**
  * One Group's tile on the Groups page. The viewer's own Groups are marked and get Edit Group
- * instead of Join; Groups they joined are marked Member and get Leave. Site Admins also get an
- * Edit Group icon on Groups they don't own.
+ * instead of Join; Groups they joined are marked Member and get Leave. Private Groups are marked
+ * Private, and for non-members their Join (or Requested, once asked) just opens the Group page,
+ * where they request to join. Site Admins also get
+ * an Edit Group icon on Groups they don't own.
  */
 export default function GroupCard({ group, signedIn }: { group: GroupListing; signedIn: boolean }) {
   const location = [group.city, group.state].filter(Boolean).join(', ')
   let joinStatus: JoinStatus = 'visitor'
   if (group.isMember) joinStatus = 'member'
   else if (signedIn) joinStatus = 'user'
+  const isPrivate = group.visibility === 'private'
 
   return (
     <Paper
@@ -70,7 +73,7 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
       </Box>
 
       <Stack spacing={1} sx={{ p: 3, pt: 2.75, flexGrow: 1 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <Chip
             label={group.sport}
             size="small"
@@ -78,6 +81,15 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
           />
           {group.isOwner && <YourGroupChip tone="light" />}
           {group.isMember && <MemberChip tone="light" />}
+          {isPrivate && (
+            <Chip
+              icon={<LockOutlinedIcon />}
+              label="Private"
+              size="small"
+              variant="outlined"
+              sx={{ color: colors.navy, borderColor: colors.navy, fontWeight: 700, '& .MuiChip-icon': { color: colors.navy } }}
+            />
+          )}
         </Stack>
         <Typography variant="h5" component="h2" sx={{ color: colors.navyDarker, fontSize: '1.25rem' }}>
           {group.name}
@@ -104,8 +116,13 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
             <Button component={Link} href={editGroupPath(group.id)} variant="contained" sx={actionButtonSx}>
               Edit Group
             </Button>
+          ) : isPrivate && !group.isMember ? (
+            // Private Groups are joined from their page (request or invite), so this just opens it.
+            <Button component={Link} href={groupPath(group.id)} variant="contained" sx={actionButtonSx}>
+              {group.hasRequested ? 'Requested' : 'Join'}
+            </Button>
           ) : (
-            <JoinButton groupId={group.id} status={joinStatus} tone="card" />
+            <JoinButton groupId={group.id} status={joinStatus} tone="card" isPrivate={isPrivate} />
           )}
           {group.canEdit && !group.isOwner && (
             <Tooltip title="Edit Group">

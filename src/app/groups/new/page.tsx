@@ -17,6 +17,7 @@ export default async function Page() {
       submitLabel="Add Group"
       cancelHref="/groups"
       knownCities={await listKnownCities()}
+      canSetVisibility
       action={addGroup}
     />
   )

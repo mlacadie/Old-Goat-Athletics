@@ -27,6 +27,12 @@ export const heroOutlinedButtonSx = {
   '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' },
 } as const
 
+/** A Group card's action buttons (View Group, Join, Request to join), which share its width. */
+export const cardActionButtonSx = { flex: 1, px: 2 } as const
+
+/** The button in the members-only join prompt and the private Group lock. */
+export const promptButtonSx = { minHeight: 48, px: 3.75 } as const
+
 /** A role badge on the Group page's dark hero (Your Group, Member). */
 export const heroChipSx = {
   bgcolor: 'rgba(255,255,255,0.14)',

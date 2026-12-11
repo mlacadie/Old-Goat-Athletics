@@ -5,6 +5,12 @@ export interface GroupLink {
   url: string
 }
 
+/**
+ * Who can join a Group: anyone, instantly (`public`, the default), or only through the invite link
+ * or an approved Request to join (`private`).
+ */
+export type GroupVisibility = 'public' | 'private'
+
 /** A club, team, or crew listed on the site. See docs/GLOSSARY.md and the data model in docs/ROADMAP.md. */
 export interface Group {
   /** Unique, URL-safe slug, e.g. "old-goat-track-club". Also the Group page path: /groups/<id>. */
@@ -21,6 +27,7 @@ export interface Group {
   tags: string[]
   /** The User who owns the Group and can edit its page. */
   ownerId: string
+  visibility: GroupVisibility
   /** Website and socials shown on the Group page. Up to MAX_GROUP_LINKS; extras are dropped. */
   links?: GroupLink[]
   /** Group image shown on the Group card. Falls back to the default Group image when missing. */
@@ -46,6 +53,8 @@ export interface GroupListing extends Omit<Group, 'ownerId'> {
   canEdit: boolean
   /** The viewer joined this Group. False for the Owner, who is a Member by owning it. */
   isMember: boolean
+  /** The viewer has a pending Request to join this (private) Group. */
+  hasRequested: boolean
 }
 
 /** A Group in My Groups on the profile: one the User owns or has joined. */
@@ -102,4 +111,37 @@ export interface AdminGroup {
 export interface MembersOnlyContent {
   /** The Owner first (when they have an account row), then Members in the order they joined. */
   members: GroupMember[]
+  /** Pending requests and the invite link: for the Owner and Site Admins, on private Groups only. */
+  requests?: PrivateGroupRequests
+}
+
+/**
+ * How the viewer of a private Group's page can get in, when they aren't a Member: whether they
+ * already asked, and the invite token when they opened a working invite link.
+ */
+export interface PrivateGroupAccess {
+  /** The viewer has a pending Request to join. Always false for Visitors. */
+  requested: boolean
+  /** The token from the page's address, only when it's the Group's current invite token. */
+  invite?: string
+  /** The address had an invite token that no longer works (the Owner reset the link). */
+  inviteExpired: boolean
+}
+
+/** A User asking to join a private Group, as the Owner and Site Admins see them. */
+export interface PendingJoinRequest {
+  /** The requester's user id, so the Owner can approve or decline them. */
+  userId: string
+  /** Display name (see `getDisplayName`). Never contact info. */
+  name: string
+  initials: string
+  imageUrl: string | null
+}
+
+/** What the Requests card on a private Group's page shows the Owner and Site Admins. */
+export interface PrivateGroupRequests {
+  /** Oldest first. */
+  pending: PendingJoinRequest[]
+  /** The invite link's path, e.g. "/groups/old-goat-track-club?invite=abc". The page adds the site. */
+  invitePath: string
 }

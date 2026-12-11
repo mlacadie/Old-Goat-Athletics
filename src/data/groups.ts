@@ -12,6 +12,14 @@ export function groupPath(groupId: string): string {
   return `/groups/${groupId}`
 }
 
+/**
+ * A private Group's invite link: its Group page with the invite token, which offers Accept invite
+ * to anyone who opens it.
+ */
+export function invitePath(groupId: string, token: string): string {
+  return `${groupPath(groupId)}?invite=${encodeURIComponent(token)}`
+}
+
 /** The Group Owner's Edit Group form. */
 export function editGroupPath(groupId: string): string {
   return `${groupPath(groupId)}/edit`
