@@ -2,7 +2,7 @@
 
 The shared vocabulary for Old Goat Athletics. When we talk about the site (in issues, commits, code, or conversations with Claude), use these terms with these meanings. If a term here stops matching reality, update this file first.
 
-This describes the site we are building toward, not only what exists today. Terms marked **(planned)** belong to features in [ROADMAP.md](ROADMAP.md) that are not built yet. Remove the marker when the feature ships. Feature names (**Next.js Migration**, **TypeScript**, **Accounts**, **Clerk Production**, **Group Pages**, **Add a Group**, **Site Admin**, **Group Approval**, **Joining**, **Private Groups**, **Members-only Content**, **Announcements**, **Events & Calendar**, **Notifications**, **Site Redesign**, **Group View Redesign**, **Shopify Store**) are defined in the roadmap.
+This describes the site we are building toward, not only what exists today. Terms marked **(planned)** belong to features in [ROADMAP.md](ROADMAP.md) that are not built yet. Remove the marker when the feature ships. Feature names (**Next.js Migration**, **TypeScript**, **Accounts**, **Clerk Production**, **Group Pages**, **Add a Group**, **Site Admin**, **Group Approval**, **Group Gallery**, **Joining**, **Private Groups**, **Members-only Content**, **Announcements**, **Events & Calendar**, **Past Events**, **Notifications**, **Site Redesign**, **Group View Redesign**, **Shopify Store**) are defined in the roadmap.
 
 ## People
 
@@ -29,6 +29,7 @@ This describes the site we are building toward, not only what exists today. Term
 | **Group links** | Up to 3 links on a Group page, each with a label and a URL: the Group's website or socials (Instagram, Strava, ...). Shown with an icon for the site they point to. The Group Owner adds them when adding or editing a Group. |
 | **Group image** | An optional picture of the Group, shown on the Group card (the `image` field). **(planned, Group Images)** The Group Owner uploads it when adding or editing a Group, and it also shows on the Group page. Without one, the default Group image is used. |
 | **Group banner** | An optional wide image shown across the top of the Group page (the `banner` field). Without one, the Group page uses a plain branded banner with the default Group image. **(planned, Group Images)** The Group Owner uploads it. |
+| **Group gallery** | **(planned, Group Gallery)** A small set of photos the Group Owner uploads to the Group page so people can get a feel for the Group. |
 | **Default Group image** | The fallback when a Group has no Group image (and, once planned features ship, no Group banner): the Old Goat logo at [public/logos/OGTC_OGoatG_KC.svg](../public/logos/OGTC_OGoatG_KC.svg). |
 | **Sport list** | The set list of sports a Group Owner picks from when adding or editing a Group, with **Other** always last. Lives in `src/data/sports.ts`. |
 | **Public info** | The parts of a Group anyone can see: name, sport, location, description, tags, Group links, Group image, and Group banner. |
@@ -48,6 +49,7 @@ This describes the site we are building toward, not only what exists today. Term
 | --- | --- |
 | **Announcement** | A post from a Group (news, updates, reminders). Sent to Members as a Notification. |
 | **Event** | Something with a date/time and usually a location (a workout, race, social). Sent to Members as a Notification. |
+| **Past Events** | **(planned, Past Events)** The list of Events a Group has already held, newest first, opened from the Group page. |
 | **Calendar** | The month view on a Group page, today outlined. Members step through months; non-members see this month locked. **(planned, Events & Calendar)** It marks days with Events and lists the upcoming ones. |
 | **Next up** | The navy card at the top of the members-only area. **(planned, Events & Calendar)** Shows the next Event; until then it says there are none yet. |
 

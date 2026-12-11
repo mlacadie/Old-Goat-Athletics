@@ -21,11 +21,13 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #30 | **Site Admin** | Old Goat staff can edit or delete any Group and see every Group's members-only content | Add a Group, Members-only Content | Done |
 | #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Planned |
 | #20 | **Group Images** | Owners upload a Group image and Group banner | Add a Group | Planned |
+| #38 | **Group Gallery** | Owners upload a small gallery of photos to preview their Group | Group Images | Planned |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
 | #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Planned |
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
 | #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Planned |
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Planned |
+| #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Planned |
 | #8 | **Notifications** | Members get email/text for new Announcements and Events | Announcements or Events | Planned |
 | #9 | **Site Redesign** | Update Header and Home page for Visitors and signed-in Users | Accounts, Joining | Planned |
 | #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Planned |
@@ -152,6 +154,18 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 **Done when:** an Owner can add, replace, and remove their Group's image and banner, and they show on the Group card and Group page.
 
+## 3d. Group Gallery
+
+**What it is:** Group Owners upload a few photos to a small **Group gallery** on their Group page, so Visitors and Users can get a feel for the Group before they join.
+
+- The Owner adds, captions (optional), reorders, and removes photos from the Group page or **Edit Group**.
+- The Group page shows the gallery as a small grid or strip. Clicking a photo opens it larger.
+- Site Admins can remove any Group's photos.
+- Stored the same way as **Group Images** (likely **Vercel Blob**). Removing a photo deletes its file. A `group_photos` table holds group, URL, caption, position, and created at.
+- **Open:** Is the gallery public info (a preview for everyone) or members-only? How many photos per Group, and what file types, size, and crop (shared with open question 14)? Can Members add photos, or only the Owner? Do photos need Site Admin moderation?
+
+**Done when:** an Owner can add, reorder, and remove photos in their Group gallery, and the gallery shows on the Group page.
+
 ## 4. Joining
 
 **What it is:** A User can **join** a Group and become a **Member**. Membership is per Group.
@@ -214,6 +228,18 @@ When a feature ships, change its status here, close its issue, and remove the **
 - Creating, changing, or cancelling an Event triggers a Notification (once **Notifications** exists).
 
 **Done when:** an Owner can manage Events, and Members see upcoming Events on the Group page.
+
+## 7b. Past Events
+
+**What it is:** A place to see the Events a Group has already held: past workouts, races, and socials. **Events & Calendar** shows only upcoming Events. This is its "past" view.
+
+- A **Past Events** list for each Group, newest first, with each Event's title, date, and location.
+- Opened from the Group page (a **Past Events** link under upcoming Events, or a tab). The Calendar still marks past days that had Events.
+- Cancelled Events are left out or clearly marked.
+- Checked on the server like other Events: only people who can see the Group's Events get past ones.
+- **Open:** Are past Events members-only like upcoming ones, or public so Visitors can see the Group is active? Its own page (e.g. `/groups/[slug]/events/past`) or a section of the Group page? How far back, and paginated or **Show more**? Can the Owner edit an Event after it happens (e.g. to add results)?
+
+**Done when:** a User who can see a Group's Events can browse its past Events, newest first.
 
 ## 8. Notifications
 
