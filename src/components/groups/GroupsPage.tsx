@@ -20,6 +20,7 @@ import {
 import AddIcon from '@mui/icons-material/Add'
 import SearchIcon from '@mui/icons-material/Search'
 import { colors } from '../../theme'
+import { signInPath } from '../../data/navLinks'
 import { ADD_GROUP_PATH } from '../../data/groups'
 import type { GroupListing } from '../../types/group'
 import GroupCard from './GroupCard'
@@ -28,7 +29,7 @@ import SportPills from './SportPills'
 const ALL = 'All'
 
 /** Visitors go straight to sign in, then on to the form. */
-const SIGN_IN_TO_ADD_GROUP = `/sign-in?redirect_url=${encodeURIComponent(ADD_GROUP_PATH)}`
+const SIGN_IN_TO_ADD_GROUP = signInPath(ADD_GROUP_PATH)
 
 /** "All" plus each distinct value, in the order the Groups first use it. */
 function filterOptions(values: (string | undefined)[]): string[] {

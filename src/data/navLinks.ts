@@ -11,3 +11,8 @@ export const NAV_LINKS: NavLink[] = [
 
 /** The Admin page, linked from the avatar menu and mobile menu for Site Admins only. */
 export const ADMIN_PATH = '/admin'
+
+/** Our sign-in page, which brings the User back to `returnTo` (a path on this site) afterwards. */
+export function signInPath(returnTo: string): string {
+  return `/sign-in?redirect_url=${encodeURIComponent(returnTo)}`
+}

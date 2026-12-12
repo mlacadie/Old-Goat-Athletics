@@ -5,19 +5,51 @@ import { Button, Stack } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import { editGroupPath } from '../../data/groups'
 import type { GroupRole } from '../../lib/viewer'
+import type { PrivateGroupAccess } from '../../types/group'
 import JoinButton from './JoinButton'
+import PrivateJoinButton from './PrivateJoinButton'
 import YourGroupChip from './YourGroupChip'
 import { heroButtonSx, heroOutlinedButtonSx } from './styles'
 
 /**
+ * Join (or a Member badge and Leave) for public Groups and for a private Group's Members. Everyone
+ * else on a private Group (`access` set) gets Request to join, or Accept invite from an invite link.
+ */
+function JoinControl({
+  groupId,
+  role,
+  access,
+}: {
+  groupId: string
+  role: Exclude<GroupRole, 'owner'>
+  access?: PrivateGroupAccess
+}) {
+  if (access && role !== 'member') {
+    return <PrivateJoinButton groupId={groupId} signedIn={role === 'user'} access={access} tone="hero" />
+  }
+  return <JoinButton groupId={groupId} status={role} tone="hero" isPrivate={access !== undefined} />
+}
+
+/**
  * What the Group page's hero offers the viewer: Your Group and Edit Group for the Owner, a Member
- * badge and Leave for Members, Join for everyone else (Visitors sign in first). Site Admins who
- * don't own the Group get Join or Leave plus Edit Group (`canEdit`).
+ * badge and Leave for Members, Join (or, on a private Group, Request to join) for everyone else
+ * (Visitors sign in first). Site Admins who don't own the Group get the same plus Edit Group
+ * (`canEdit`). `access` is set only on private Groups.
  *
  * A client component on purpose: MUI's Chip only draws an `icon` it can see as a React element, and
  * an icon passed down from a server component arrives as a lazy reference, so the Chip drops it.
  */
-export default function GroupActions({ groupId, role, canEdit }: { groupId: string; role: GroupRole; canEdit: boolean }) {
+export default function GroupActions({
+  groupId,
+  role,
+  canEdit,
+  access,
+}: {
+  groupId: string
+  role: GroupRole
+  canEdit: boolean
+  access?: PrivateGroupAccess
+}) {
   if (role === 'owner') {
     return (
       <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0, alignItems: 'center' }}>
@@ -37,7 +69,7 @@ export default function GroupActions({ groupId, role, canEdit }: { groupId: stri
   if (canEdit) {
     return (
       <Stack direction="row" useFlexGap spacing={1.5} sx={{ flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
-        <JoinButton groupId={groupId} status={role} tone="hero" />
+        <JoinControl groupId={groupId} role={role} access={access} />
         <Button
           component={Link}
           href={editGroupPath(groupId)}
@@ -50,5 +82,5 @@ export default function GroupActions({ groupId, role, canEdit }: { groupId: stri
       </Stack>
     )
   }
-  return <JoinButton groupId={groupId} status={role} tone="hero" />
+  return <JoinControl groupId={groupId} role={role} access={access} />
 }

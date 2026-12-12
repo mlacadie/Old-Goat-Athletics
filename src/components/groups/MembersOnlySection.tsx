@@ -5,6 +5,7 @@ import type { MembersOnlyContent } from '../../types/group'
 import GroupAnnouncements from './GroupAnnouncements'
 import GroupCalendar from './GroupCalendar'
 import JoinPrompt from './JoinPrompt'
+import JoinRequestsCard from './JoinRequestsCard'
 import MembersCard from './MembersCard'
 import NextUpCard from './NextUpCard'
 
@@ -20,7 +21,9 @@ interface Props {
 /**
  * The members-only part of the Group page, below the About row (design G). Members, the Owner, and
  * Site Admins get Next up, Latest Announcements, the Calendar, and the Members list. Everyone else gets the
- * join prompt in place of Next up and locked, grayed-out versions of the rest.
+ * join prompt in place of Next up and locked, grayed-out versions of the rest. On private Groups,
+ * the Owner and Site Admins also get the invite link and Requests to join card under Members, and non-members never reach
+ * this section (they get `PrivateGroupLock`).
  */
 export default function MembersOnlySection({ groupId, groupName, role, content, today }: Props) {
   const locked = content === null
@@ -40,6 +43,7 @@ export default function MembersOnlySection({ groupId, groupName, role, content, 
           {/* Keyed on `locked` so joining (or rejoining) always starts on this month. */}
           <GroupCalendar key={locked ? 'locked' : 'open'} serverToday={today} locked={locked} />
           <MembersCard groupId={groupId} groupName={groupName} members={content?.members ?? null} />
+          {content?.requests && <JoinRequestsCard groupId={groupId} requests={content.requests} />}
         </Stack>
       </Box>
     </Stack>

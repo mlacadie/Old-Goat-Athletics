@@ -1,11 +1,12 @@
 import 'server-only'
 import { cache } from 'react'
-import { and, asc, desc, eq, isNotNull, like, or } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, like, or, sql } from 'drizzle-orm'
 import { getDb } from '../db'
-import { groups, users } from '../db/schema'
+import { groups, joinRequests, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
 import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
 import type { GroupInput } from './groupForm'
+import { listRequestedGroupIds, newInviteToken } from './joinRequests'
 import { listJoinedGroupIds } from './memberships'
 import { canEditGroup, getGroupRole } from './viewer'
 
@@ -26,6 +27,7 @@ function toGroup(row: GroupRow): Group {
     description: row.description,
     tags: row.tags,
     ownerId: row.ownerId,
+    visibility: row.visibility,
     links: row.links.slice(0, MAX_GROUP_LINKS),
     image: row.image ?? undefined,
     banner: row.banner ?? undefined,
@@ -38,11 +40,27 @@ export async function listGroups(): Promise<Group[]> {
   return rows.map(toGroup)
 }
 
+/** One Group's row, cached per request, so everything a page needs from it costs one query. */
+const getGroupRow = cache(async (id: string): Promise<GroupRow | undefined> => {
+  const [row] = await getDb().select().from(groups).where(eq(groups.id, id))
+  return row
+})
+
 /** One Group by its id, or undefined. Cached per request, so metadata and the page share one query. */
 export const getGroup = cache(async (id: string): Promise<Group | undefined> => {
-  const [row] = await getDb().select().from(groups).where(eq(groups.id, id))
+  const row = await getGroupRow(id)
   return row ? toGroup(row) : undefined
 })
+
+/**
+ * A private Group's invite token, or null (public Groups have none). Kept out of `Group` so it never
+ * reaches the browser by accident: only the Owner's and Site Admins' Requests card, and the check
+ * of an invite link, ask for it. Shares `getGroup`'s query.
+ */
+export async function getInviteToken(groupId: string): Promise<string | null> {
+  const row = await getGroupRow(groupId)
+  return row?.visibility === 'private' ? row.inviteToken : null
+}
 
 /** A URL-safe slug from a Group name: "Old Goats & Friends!" becomes "old-goats-and-friends". */
 function slugify(name: string): string {
@@ -72,11 +90,26 @@ async function uniqueGroupId(name: string): Promise<string> {
   return `${base}-${suffix}`
 }
 
-/** Adds a Group owned by `ownerId` and returns its id. */
+/** Adds a Group owned by `ownerId` and returns its id. Public unless the input says private. */
 export async function createGroup(input: GroupInput, ownerId: string): Promise<string> {
   const id = await uniqueGroupId(input.name)
-  await getDb().insert(groups).values({ ...input, id, ownerId })
+  const visibility = input.visibility ?? 'public'
+  await getDb()
+    .insert(groups)
+    .values({ ...input, id, ownerId, visibility, inviteToken: visibility === 'private' ? newInviteToken() : null })
   return id
+}
+
+/**
+ * The columns that change with visibility. A Group going private keeps its invite token if it
+ * has one, or gets a new one; a public Group has none, so old invite links stop working.
+ */
+function visibilityColumns(visibility: GroupInput['visibility']) {
+  if (visibility === 'private') {
+    return { visibility, inviteToken: sql`coalesce(${groups.inviteToken}, ${newInviteToken()})` }
+  }
+  if (visibility === 'public') return { visibility, inviteToken: null }
+  return {}
 }
 
 /** Who is editing a Group: the signed-in User, and whether they're a Site Admin (see `isSiteAdmin`). */
@@ -88,15 +121,20 @@ export interface GroupEditor {
 /**
  * Saves changes to a Group, but only if the editor owns it or is a Site Admin. Returns false when
  * there is no such Group or the editor may not change it. The Owner and the id stay the same, so
- * links to the Group page keep working.
+ * links to the Group page keep working. Making a Group public drops its pending Requests to join:
+ * those Users can now join it themselves.
  */
 export async function updateGroup(id: string, editor: GroupEditor, input: GroupInput): Promise<boolean> {
-  const updated = await getDb()
+  const { visibility, ...fields } = input
+  const db = getDb()
+  const updated = await db
     .update(groups)
-    .set({ ...input, updatedAt: new Date() })
+    .set({ ...fields, ...visibilityColumns(visibility), updatedAt: new Date() })
     .where(editor.siteAdmin ? eq(groups.id, id) : and(eq(groups.id, id), eq(groups.ownerId, editor.userId)))
     .returning({ id: groups.id })
-  return updated.length > 0
+  if (updated.length === 0) return false
+  if (visibility === 'public') await db.delete(joinRequests).where(eq(joinRequests.groupId, id))
+  return true
 }
 
 /**
@@ -153,13 +191,14 @@ export async function listKnownCities(): Promise<KnownCity[]> {
 }
 
 /**
- * Every Group for the Groups page, marked with whether `userId` owns it, has joined it, or can edit
- * it (`siteAdmin` can edit all of them). Owner ids stay on the server.
+ * Every Group for the Groups page, marked with whether `userId` owns it, has joined it, has asked
+ * to join it, or can edit it (`siteAdmin` can edit all of them). Owner ids stay on the server.
  */
 export async function listGroupsFor(userId: string | null, siteAdmin: boolean): Promise<GroupListing[]> {
-  const [all, joined] = await Promise.all([
+  const [all, joined, requested] = await Promise.all([
     listGroups(),
     userId ? listJoinedGroupIds(userId) : new Set<string>(),
+    userId ? listRequestedGroupIds(userId) : new Set<string>(),
   ])
   return all.map(({ ownerId, ...group }) => {
     const role = getGroupRole({ ownerId }, userId, joined.has(group.id))
@@ -167,6 +206,7 @@ export async function listGroupsFor(userId: string | null, siteAdmin: boolean): 
       ...group,
       isOwner: role === 'owner',
       isMember: role === 'member',
+      hasRequested: role === 'user' && requested.has(group.id),
       canEdit: canEditGroup(role, siteAdmin),
     }
   })

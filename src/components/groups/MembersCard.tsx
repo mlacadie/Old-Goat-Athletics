@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react'
 import {
-  Avatar,
   Button,
   Dialog,
   DialogContent,
@@ -19,37 +18,16 @@ import {
 import CloseIcon from '@mui/icons-material/Close'
 import { visuallyHidden } from '@mui/utils'
 import { removeMember } from '../../app/groups/actions'
-import { colors } from '../../theme'
 import type { GroupMember } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
 import LockedNote from './LockedNote'
+import PersonAvatar from './PersonAvatar'
 import { panelHeadingSx, panelSx } from './styles'
 
 /** How many avatars the card shows before See all. */
 const PREVIEW_COUNT = 12
 /** Gray circles non-members see. Always the same number, so it says nothing about the real list. */
 const LOCKED_AVATARS = ['a', 'b', 'c', 'd', 'e', 'f']
-
-/** Avatar colors, taken in turn so neighbors differ. Each pair passes 4.5:1 contrast. */
-const AVATAR_COLORS = [
-  { bgcolor: colors.navy, color: '#fff' },
-  { bgcolor: colors.gold, color: colors.navyDarker },
-  { bgcolor: '#dfe6ee', color: colors.navy },
-  { bgcolor: '#f6ecd6', color: '#6b4d0c' },
-] as const
-
-function MemberAvatar({ member, index }: { member: GroupMember; index: number }) {
-  return (
-    <Avatar
-      aria-hidden="true"
-      src={member.imageUrl ?? undefined}
-      alt=""
-      sx={{ ...AVATAR_COLORS[index % AVATAR_COLORS.length], width: 40, height: 40, fontSize: '0.82rem', fontWeight: 700 }}
-    >
-      {member.initials}
-    </Avatar>
-  )
-}
 
 /** "Owner", "You", both, or nothing, under a name in the full Members list. */
 function memberNote(member: GroupMember) {
@@ -162,7 +140,7 @@ export default function MembersCard({
         <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', listStyle: 'none', m: 0, p: 0 }}>
           {members.slice(0, PREVIEW_COUNT).map((member, index) => (
             <li key={member.key} title={member.name}>
-              <MemberAvatar member={member} index={index} />
+              <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} />
               <Typography component="span" sx={visuallyHidden}>
                 {member.name}
               </Typography>
@@ -205,7 +183,7 @@ export default function MembersCard({
                   }
                 >
                   <ListItemAvatar>
-                    <MemberAvatar member={member} index={index} />
+                    <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} />
                   </ListItemAvatar>
                   <ListItemText primary={member.name} secondary={memberNote(member)} />
                 </ListItem>

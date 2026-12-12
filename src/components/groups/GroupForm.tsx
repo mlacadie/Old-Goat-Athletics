@@ -7,10 +7,13 @@ import {
   Box,
   Button,
   Container,
+  FormControlLabel,
   IconButton,
   Link as MuiLink,
   MenuItem,
   Paper,
+  Radio,
+  RadioGroup,
   Stack,
   TextField,
   Typography,
@@ -48,9 +51,56 @@ const sportHint = (
   </>
 )
 
+/** One public / private choice: its name and what it means. */
+function VisibilityLabel({ title, children }: { title: string; children: string }) {
+  return (
+    <Box sx={{ py: 1 }}>
+      <Typography sx={{ fontWeight: 700 }}>{title}</Typography>
+      <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>{children}</Typography>
+    </Box>
+  )
+}
+
+/**
+ * Public or private, for the Group Owner only. Switching a private Group to public drops its
+ * pending Requests to join, so the form says so.
+ */
+function VisibilityField({ group, error }: { group?: Group; error?: string }) {
+  return (
+    <Stack spacing={1}>
+      <Typography id="visibility-label" sx={sectionLabelSx}>
+        Who can join
+      </Typography>
+      <RadioGroup name="visibility" defaultValue={group?.visibility ?? 'public'} aria-labelledby="visibility-label">
+        <FormControlLabel
+          value="public"
+          control={<Radio />}
+          label={<VisibilityLabel title="Public">Anyone can join right away.</VisibilityLabel>}
+        />
+        <FormControlLabel
+          value="private"
+          control={<Radio />}
+          label={
+            <VisibilityLabel title="Private">
+              People join with your invite link, or ask to join and you approve them. Only Members see more than your description.
+            </VisibilityLabel>
+          }
+        />
+      </RadioGroup>
+      {group?.visibility === 'private' && (
+        <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>
+          Making your Group public drops any pending requests. Those people can then join on their own.
+        </Typography>
+      )}
+      {error && <Alert severity="error">{error}</Alert>}
+    </Stack>
+  )
+}
+
 /**
  * The Add / Edit Group form. `group` fills it in for editing. `action` saves it on the server: it
  * redirects to the Group page on success, or returns a message for each field to fix.
+ * `canSetVisibility` shows the public / private choice (to the Group Owner only).
  */
 export default function GroupForm({
   heading,
@@ -59,6 +109,7 @@ export default function GroupForm({
   cancelHref,
   group,
   knownCities,
+  canSetVisibility,
   action,
 }: {
   heading: string
@@ -68,6 +119,7 @@ export default function GroupForm({
   group?: Group
   /** Cities other Groups use, suggested in the City field. */
   knownCities: KnownCity[]
+  canSetVisibility: boolean
   action: (formData: FormData) => Promise<GroupFormResult>
 }) {
   const [errors, setErrors] = useState<GroupFormErrors>({})
@@ -219,6 +271,8 @@ export default function GroupForm({
                 </Button>
               )}
             </Stack>
+
+            {canSetVisibility && <VisibilityField group={group} error={errors.visibility} />}
 
             {errors.form && <Alert severity="error">{errors.form}</Alert>}
 
