@@ -18,10 +18,10 @@ import {
 import CloseIcon from '@mui/icons-material/Close'
 import { editEvent, postEvent, removeEvent, setEventCancelled } from '../../app/groups/eventActions'
 import type { DateKey } from '../../lib/calendar'
-import { EVENT_LIMITS, type EventFormErrors } from '../../lib/eventForm'
+import { EVENT_LIMITS, PAST_DATE_ERROR, type EventFormErrors } from '../../lib/eventForm'
 import type { GroupEvent } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
-import { initialWhen, setWhenFormData } from './eventWhen'
+import { initialWhen, isBeforeToday, setWhenFormData } from './eventWhen'
 import EventWhenFields from './EventWhenFields'
 
 /** Which confirmation is open over the form, if any. */
@@ -63,6 +63,11 @@ export default function EventDialog({
 
   const handleSubmit = (submitted: FormEvent<HTMLFormElement>) => {
     submitted.preventDefault()
+    // The picker only marks a past date red; stop here rather than save an Event nobody would see.
+    if (isBeforeToday(when, today)) {
+      setErrors({ date: PAST_DATE_ERROR })
+      return
+    }
     const formData = new FormData(submitted.currentTarget)
     setWhenFormData(formData, when)
     startTransition(async () => {
@@ -128,7 +133,7 @@ export default function EventDialog({
               placeholder="Track workout, 5K, holiday social…"
               slotProps={{ htmlInput: { maxLength: EVENT_LIMITS.title } }}
             />
-            <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={event ? undefined : today} />
+            <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={today} />
             <TextField
               {...fieldProps('location')}
               label="Location"

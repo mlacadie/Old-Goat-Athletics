@@ -42,7 +42,7 @@ export function parseEventForm(formData: FormData): { ok: true; event: EventInpu
   const errors: EventFormErrors = {}
 
   if (!title) errors.title = 'Add a title.'
-  else if (title.length > EVENT_LIMITS.title) errors.title = `Keep the title under ${EVENT_LIMITS.title} characters.`
+  else if (title.length > EVENT_LIMITS.title) errors.title = `Keep the title to ${EVENT_LIMITS.title} characters or fewer.`
 
   if (!date) errors.date = 'Pick a date.'
   else if (!isDateKey(date)) errors.date = 'Pick a real date.'
@@ -55,12 +55,15 @@ export function parseEventForm(formData: FormData): { ok: true; event: EventInpu
   else if (endTime && isTimeOfDay(startTime) && endTime <= startTime) errors.endTime = 'End after it starts.'
 
   if (!location) errors.location = 'Add where it is.'
-  else if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location under ${EVENT_LIMITS.location} characters.`
+  else if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location to ${EVENT_LIMITS.location} characters or fewer.`
 
   if (description.length > EVENT_LIMITS.description) {
-    errors.description = `Keep the details under ${EVENT_LIMITS.description} characters.`
+    errors.description = `Keep the details to ${EVENT_LIMITS.description} characters or fewer.`
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   return { ok: true, event: { title, date, startTime, endTime: endTime || null, location, description } }
 }
+
+/** What the form says when an Event's date is already past, on the server or in the dialog. */
+export const PAST_DATE_ERROR = 'Pick today or a later day.'

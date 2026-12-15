@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { groupPath } from '../../data/groups'
-import { parseEventForm, type EventFormResult } from '../../lib/eventForm'
-import { createEvent, deleteEvent, updateEvent } from '../../lib/events'
+import { PAST_DATE_ERROR, parseEventForm, type EventFormResult } from '../../lib/eventForm'
+import { createEvent, deleteEvent, updateEvent, upcomingFrom } from '../../lib/events'
 import { getGroupManagerId } from '../../lib/groupManager'
 import { isUuid } from '../../lib/ids'
 import { canManageEvents } from '../../lib/viewer'
@@ -22,6 +22,8 @@ export async function postEvent(groupId: string, formData: FormData): Promise<Ev
 
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
+  // Only upcoming Events are shown, so one dated in the past would save and then vanish.
+  if (parsed.event.date < upcomingFrom()) return { errors: { date: PAST_DATE_ERROR } }
 
   await createEvent(groupId, manager.userId, parsed.event)
   revalidatePath(groupPath(groupId))
@@ -35,6 +37,8 @@ export async function editEvent(groupId: string, id: string, formData: FormData)
 
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
+  // Only upcoming Events are shown, so one dated in the past would save and then vanish.
+  if (parsed.event.date < upcomingFrom()) return { errors: { date: PAST_DATE_ERROR } }
 
   const saved = isUuid(id) && (await updateEvent(groupId, id, parsed.event))
   revalidatePath(groupPath(groupId))
@@ -47,6 +51,8 @@ export async function editEvent(groupId: string, id: string, formData: FormData)
  * restores a cancelled one, then refreshes its Group page. An error if it's gone or not allowed.
  */
 export async function setEventCancelled(groupId: string, id: string, cancelled: boolean): Promise<void> {
+  // Server action arguments come from the browser, so check this is really true or false.
+  if (typeof cancelled !== 'boolean') throw new Error('Bad request.')
   const manager = await getManagerId(groupId)
   if ('error' in manager) throw new Error(manager.error)
   const saved = isUuid(id) && (await updateEvent(groupId, id, { cancelled }))

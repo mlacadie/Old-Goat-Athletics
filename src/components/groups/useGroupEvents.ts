@@ -14,6 +14,11 @@ export interface GroupEvents {
   shown: GroupEvent | undefined
   /** `shown` is the next Event (rather than a later one the viewer picked). */
   shownIsNext: boolean
+  /**
+   * The Event the viewer picked on the Calendar, if it is still the one shown. Undefined while Next up
+   * shows the next Event by default, so nothing reads as pressed before the viewer picks.
+   */
+  pickedId: string | undefined
   /** Shows an Event in Next up. */
   pick: (eventId: string) => void
   /** The viewer is the Owner or a Site Admin, so can add and edit Events. */

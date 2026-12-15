@@ -54,6 +54,7 @@ export default function GroupEventsProvider({
         upcoming,
         shown,
         shownIsNext: shown !== undefined && shown === next,
+        pickedId: shown?.id === pickedId ? pickedId : undefined,
         pick: setPickedId,
         canManage,
         openEditor: (event) => setEditor((current) => ({ open: true, event, key: current.key + 1 })),

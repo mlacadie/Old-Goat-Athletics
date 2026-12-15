@@ -20,7 +20,7 @@ const easternDateParts = new Intl.DateTimeFormat('en-US', {
  * Yesterday in US Eastern time. Events from then on count as upcoming on the server: Groups' local
  * days run up to a day behind Eastern, and the browser drops any that are past for its own today.
  */
-function upcomingFrom(now: Date): DateKey {
+export function upcomingFrom(now: Date = new Date()): DateKey {
   const parts = Object.fromEntries(easternDateParts.formatToParts(now).map((part) => [part.type, part.value]))
   return toDateKey(new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - 1))
 }
@@ -38,7 +38,7 @@ export async function listUpcomingEvents(groupId: string): Promise<GroupEvent[]>
   const rows = await getDb()
     .select()
     .from(events)
-    .where(and(eq(events.groupId, groupId), gte(events.date, upcomingFrom(new Date()))))
+    .where(and(eq(events.groupId, groupId), gte(events.date, upcomingFrom())))
     .orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt))
     .limit(MAX_UPCOMING_EVENTS)
   return rows.map((row) => ({

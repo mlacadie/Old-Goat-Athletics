@@ -12,7 +12,7 @@ import type { EventWhen } from './eventWhen'
 
 /**
  * The Event form's Date, Starts, and Ends (optional) fields: MUI X pickers, styled by the site's
- * theme. Type into them, or open the calendar or clock. Phones get full-screen pickers. A new
+ * theme. Type into them, or open the calendar or clock. Phones get full-screen pickers. An
  * Event can't be dated before `minDate` (today).
  */
 export default function EventWhenFields({

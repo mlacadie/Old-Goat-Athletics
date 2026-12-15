@@ -51,12 +51,15 @@ function EventDayButton({
   day,
   dayEvents,
   selected,
+  pressed,
   onPick,
 }: {
   dateKey: DateKey
   day: number | null
   dayEvents: GroupEvent[]
   selected: boolean
+  /** The viewer picked this day's Event (not just shown by default), for screen readers. */
+  pressed: boolean
   onPick: (event: GroupEvent) => void
 }) {
   const titles = dayEvents.map((event) => (event.cancelled ? `${event.title} (cancelled)` : event.title)).join(', ')
@@ -64,7 +67,7 @@ function EventDayButton({
     <ButtonBase
       onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
       aria-label={`${formatLongDay(dateKey)}: ${titles}`}
-      aria-pressed={selected}
+      aria-pressed={pressed}
       sx={{
         position: 'relative',
         width: '100%',
@@ -102,12 +105,16 @@ function DayCell({
   today,
   dayEvents,
   selected,
+  pressed,
   onPick,
 }: {
   cell: CalendarCell
   today: DateKey
   dayEvents: GroupEvent[] | undefined
+  /** This day's Event is in Next up. */
   selected: boolean
+  /** The viewer picked it (see `EventDayButton`). */
+  pressed: boolean
   onPick: (event: GroupEvent) => void
 }) {
   const isToday = cell.dateKey === today
@@ -127,7 +134,14 @@ function DayCell({
       }}
     >
       {cell.dateKey !== null && dayEvents ? (
-        <EventDayButton dateKey={cell.dateKey} day={cell.day} dayEvents={dayEvents} selected={selected} onPick={onPick} />
+        <EventDayButton
+          dateKey={cell.dateKey}
+          day={cell.day}
+          dayEvents={dayEvents}
+          selected={selected}
+          pressed={pressed}
+          onPick={onPick}
+        />
       ) : (
         cell.day
       )}
@@ -135,13 +149,26 @@ function DayCell({
   )
 }
 
-/** One Event in the list under the month grid. Picking it shows it in Next up. */
-function EventRow({ event, selected, onPick }: { event: GroupEvent; selected: boolean; onPick: () => void }) {
+/**
+ * One Event in the list under the month grid. Picking it shows it in Next up. `selected`: it is in
+ * Next up; `pressed`: the viewer picked it, so screen readers hear it as pressed.
+ */
+function EventRow({
+  event,
+  selected,
+  pressed,
+  onPick,
+}: {
+  event: GroupEvent
+  selected: boolean
+  pressed: boolean
+  onPick: () => void
+}) {
   return (
     <li>
       <ButtonBase
         onClick={onPick}
-        aria-pressed={selected}
+        aria-pressed={pressed}
         sx={{
           width: '100%',
           minHeight: 48,
@@ -192,7 +219,7 @@ function EventRow({ event, selected, onPick }: { event: GroupEvent; selected: bo
  * Events show here for Members.
  */
 export default function GroupCalendar({ locked }: { locked: boolean }) {
-  const { today, upcoming, shown, pick, canManage, openEditor } = useGroupEvents()
+  const { today, upcoming, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
   const [offset, setOffset] = useState(0)
   const headingId = useId()
   const start = monthStart(today, offset)
@@ -255,6 +282,7 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
                   today={today}
                   dayEvents={cell.dateKey === null ? undefined : byDay.get(cell.dateKey)}
                   selected={shown !== undefined && shown.date === cell.dateKey}
+                  pressed={pickedId !== undefined && shown?.date === cell.dateKey}
                   onPick={(event) => pick(event.id)}
                 />
               ))}
@@ -271,7 +299,13 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
       {!locked && monthEvents.length > 0 && (
         <Stack component="ul" aria-label={`Upcoming Events in ${formatMonth(start)}`} sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {monthEvents.map((event) => (
-            <EventRow key={event.id} event={event} selected={event === shown} onPick={() => pick(event.id)} />
+            <EventRow
+              key={event.id}
+              event={event}
+              selected={event === shown}
+              pressed={event.id === pickedId}
+              onPick={() => pick(event.id)}
+            />
           ))}
         </Stack>
       )}

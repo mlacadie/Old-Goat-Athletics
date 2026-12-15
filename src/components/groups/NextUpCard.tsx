@@ -55,6 +55,8 @@ function EventDetails({ event, isNext }: { event: GroupEvent; isNext: boolean })
         <Typography
           variant="h3"
           component="p"
+          // Only the title is announced when another Event is picked, not the whole card.
+          aria-live="polite"
           sx={{
             fontSize: { xs: '2rem', md: '2.4rem' },
             lineHeight: 1,
@@ -91,7 +93,6 @@ export default function NextUpCard() {
     <Box
       component="section"
       aria-labelledby="next-up-heading"
-      aria-live="polite"
       sx={{
         bgcolor: colors.navy,
         color: '#fff',
