@@ -38,6 +38,14 @@ export function getGroupRole(group: Pick<Group, 'ownerId'>, userId: string | nul
 }
 
 /**
+ * Whether the viewer may see a Group at all. Approved Groups are for everyone; a pending or rejected
+ * Group (see Group Approval) only for its Owner and Site Admins. Everyone else gets "Group not found".
+ */
+export function canSeeGroup(group: Pick<Group, 'ownerId' | 'status'>, userId: string | null, siteAdmin: boolean): boolean {
+  return group.status === 'approved' || siteAdmin || (userId !== null && userId === group.ownerId)
+}
+
+/**
  * Members and the Owner see members-only content (Announcements, Events, the Members list). Site
  * Admins see it on every Group without joining.
  */

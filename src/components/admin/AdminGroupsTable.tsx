@@ -3,7 +3,9 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
+  Box,
   Button,
+  Chip,
   Paper,
   Stack,
   Table,
@@ -17,8 +19,9 @@ import {
 import { deleteGroupAsAdmin } from '../../app/admin/actions'
 import { editGroupPath, groupPath } from '../../data/groups'
 import { colors } from '../../theme'
-import type { AdminGroup } from '../../types/group'
+import type { AdminGroup, GroupStatus } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
+import GroupApprovalButtons from './GroupApprovalButtons'
 
 const actionButtonSx = { minHeight: 44, minWidth: 0, px: 1.5 }
 
@@ -72,19 +75,38 @@ function DeleteGroupDialog({
   )
 }
 
-/** The Admin page's list of every Group: name, sport, location, Owner, date added, and actions. */
-export default function AdminGroupsTable({ groups }: { groups: AdminGroup[] }) {
+/** Marks a Group in the full list that isn't approved, so it isn't mistaken for a listed one. */
+function StatusChip({ status }: { status: Exclude<GroupStatus, 'approved'> }) {
+  return status === 'pending' ? (
+    <Chip label="Waiting for approval" size="small" sx={{ bgcolor: 'rgba(201,152,47,0.2)', color: colors.navyDarker, fontWeight: 700 }} />
+  ) : (
+    <Chip label="Not approved" size="small" color="error" variant="outlined" sx={{ fontWeight: 700 }} />
+  )
+}
+
+interface Props {
+  groups: AdminGroup[]
+  /** `review`: Groups waiting for approval, with Approve and Reject. `manage`: every Group, with Edit and Delete. */
+  mode: 'review' | 'manage'
+  /** Shown instead of the table when `groups` is empty. */
+  emptyMessage: string
+  /** Names the table for screen readers. */
+  label: string
+}
+
+/** A table of Groups on the Admin page: name, sport, location, Owner, date added, and actions. */
+export default function AdminGroupsTable({ groups, mode, emptyMessage, label }: Props) {
   const [deleting, setDeleting] = useState<AdminGroup | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   if (groups.length === 0) {
-    return <Typography sx={{ color: 'text.secondary' }}>There are no Groups yet.</Typography>
+    return <Typography sx={{ color: 'text.secondary' }}>{emptyMessage}</Typography>
   }
 
   return (
     <>
       <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${colors.grayLight}`, borderRadius: 3.5 }}>
-        <Table aria-label="Groups" sx={{ minWidth: 760 }}>
+        <Table aria-label={label} sx={{ minWidth: 760 }}>
           <TableHead>
             <TableRow>
               <TableCell>Group</TableCell>
@@ -100,12 +122,17 @@ export default function AdminGroupsTable({ groups }: { groups: AdminGroup[] }) {
                 <TableCell>
                   <Typography sx={{ fontWeight: 700, color: colors.navyDarker }}>{group.name}</Typography>
                   <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary' }}>{group.sport}</Typography>
+                  {mode === 'manage' && group.status !== 'approved' && (
+                    <Box sx={{ mt: 0.75 }}>
+                      <StatusChip status={group.status} />
+                    </Box>
+                  )}
                 </TableCell>
                 <TableCell>{group.location || '–'}</TableCell>
                 <TableCell>{group.ownerName ?? 'Unknown'}</TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>{group.added}</TableCell>
                 <TableCell align="right">
-                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
+                  <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'flex-start' }}>
                     <Button
                       component={Link}
                       href={groupPath(group.id)}
@@ -114,25 +141,31 @@ export default function AdminGroupsTable({ groups }: { groups: AdminGroup[] }) {
                     >
                       View
                     </Button>
-                    <Button
-                      component={Link}
-                      href={editGroupPath(group.id)}
-                      aria-label={`Edit ${group.name}`}
-                      sx={actionButtonSx}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      color="error"
-                      onClick={() => {
-                        setDeleting(group)
-                        setConfirmOpen(true)
-                      }}
-                      aria-label={`Delete ${group.name}`}
-                      sx={actionButtonSx}
-                    >
-                      Delete
-                    </Button>
+                    {mode === 'review' ? (
+                      <GroupApprovalButtons groupId={group.id} groupName={group.name} canReject />
+                    ) : (
+                      <>
+                        <Button
+                          component={Link}
+                          href={editGroupPath(group.id)}
+                          aria-label={`Edit ${group.name}`}
+                          sx={actionButtonSx}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          color="error"
+                          onClick={() => {
+                            setDeleting(group)
+                            setConfirmOpen(true)
+                          }}
+                          aria-label={`Delete ${group.name}`}
+                          sx={actionButtonSx}
+                        >
+                          Delete
+                        </Button>
+                      </>
+                    )}
                   </Stack>
                 </TableCell>
               </TableRow>

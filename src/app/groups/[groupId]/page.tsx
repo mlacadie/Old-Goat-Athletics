@@ -6,7 +6,7 @@ import { getGroup, getInviteToken } from '../../../lib/groups'
 import { hasRequested } from '../../../lib/joinRequests'
 import { getMembersOnlyContent } from '../../../lib/membersOnly'
 import { hasJoined } from '../../../lib/memberships'
-import { canEditGroup, getCurrentUserId, getGroupRole, isSiteAdmin, type GroupRole } from '../../../lib/viewer'
+import { canEditGroup, canSeeGroup, getCurrentUserId, getGroupRole, isSiteAdmin, type GroupRole } from '../../../lib/viewer'
 import type { Group, PrivateGroupAccess } from '../../../types/group'
 
 type Props = {
@@ -15,8 +15,19 @@ type Props = {
   searchParams: Promise<{ invite?: string | string[] }>
 }
 
+/**
+ * The Group, or undefined when there is none or the viewer may not see it: a Group waiting for
+ * Group Approval (or rejected) is only for its Owner and Site Admins, so it's "not found" to anyone
+ * else, its name included.
+ */
+async function getVisibleGroup(groupId: string, userId: string | null, siteAdmin: boolean): Promise<Group | undefined> {
+  const group = await getGroup(groupId)
+  return group && canSeeGroup(group, userId, siteAdmin) ? group : undefined
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const group = await getGroup((await params).groupId)
+  const [{ groupId }, userId, siteAdmin] = await Promise.all([params, getCurrentUserId(), isSiteAdmin()])
+  const group = await getVisibleGroup(groupId, userId, siteAdmin)
   if (!group) return { title: 'Group not found | Old Goat Athletics' }
   return {
     title: `${group.name} | Old Goat Athletics`,
@@ -51,10 +62,15 @@ async function getPrivateGroupAccess(
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  const group = await getGroup((await params).groupId)
+  const [{ groupId }, userId, siteAdmin, { invite }] = await Promise.all([
+    params,
+    getCurrentUserId(),
+    isSiteAdmin(),
+    searchParams,
+  ])
+  const group = await getVisibleGroup(groupId, userId, siteAdmin)
   if (!group) notFound()
 
-  const [userId, siteAdmin, { invite }] = await Promise.all([getCurrentUserId(), isSiteAdmin(), searchParams])
   // Owners are Members by owning the Group, so only look up a Membership for other Users.
   const joined = userId !== null && userId !== group.ownerId && (await hasJoined(userId, group.id))
   const role = getGroupRole(group, userId, joined)
@@ -71,6 +87,7 @@ export default async function Page({ params, searchParams }: Props) {
       group={group}
       role={role}
       canEdit={canEditGroup(role, siteAdmin)}
+      siteAdmin={siteAdmin}
       membersOnly={membersOnly}
       access={access}
       today={today}

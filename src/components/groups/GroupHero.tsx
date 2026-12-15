@@ -104,7 +104,13 @@ export default function GroupHero({
               {group.name}
             </Typography>
           </Stack>
-          <GroupActions groupId={group.id} role={role} canEdit={canEdit} access={access} />
+          <GroupActions
+            groupId={group.id}
+            role={role}
+            canEdit={canEdit}
+            joinable={group.status === 'approved'}
+            access={access}
+          />
         </Stack>
       </Container>
     </Box>

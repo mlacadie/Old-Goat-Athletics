@@ -64,6 +64,13 @@
       "when": 1797013662548,
       "tag": "0008_add_private_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797294570586,
+      "tag": "0009_add_group_approval",
+      "breakpoints": true
     }
   ]
 }

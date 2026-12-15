@@ -50,6 +50,12 @@ export const groups = pgTable('groups', {
    * invite links working. Only the Owner and Site Admins ever see it.
    */
   inviteToken: text('invite_token').unique(),
+  /**
+   * Group Approval: new Groups start `pending` and only the Owner and Site Admins see them until a
+   * Site Admin approves them. `rejected` Groups stay hidden the same way (kept, not deleted, so the
+   * Owner sees why on their Group page). Only `approved` Groups are listed and can be joined.
+   */
+  status: text('status', { enum: ['pending', 'approved', 'rejected'] }).notNull().default('pending'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

@@ -19,7 +19,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #2 | **Group Pages** | Each Group gets its own page, opened from its Group card | Next.js Migration | Done |
 | #3 | **Add a Group** | Signed-in Users add their own Group to the directory | Accounts | Done |
 | #30 | **Site Admin** | Old Goat staff can edit or delete any Group and see every Group's members-only content | Add a Group, Members-only Content | Done |
-| #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Planned |
+| #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Done |
 | #20 | **Group Images** | Owners upload a Group image and Group banner | Add a Group | Planned |
 | #38 | **Group Gallery** | Owners upload a small gallery of photos to preview their Group | Group Images | Planned |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
@@ -141,7 +141,12 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 - New Groups start as **pending**: hidden from the Groups page, but their Owner can see and edit them.
 - A Site Admin sees pending Groups and approves or rejects each one.
-- Site Admins come from **Site Admin**. Decide whether editing an approved Group sends it back for review, and whether the Owner gets an email when their Group is approved or rejected.
+- Site Admins come from **Site Admin**.
+- **Decided:**
+  - Groups that existed before Group Approval start approved. Only new Groups wait.
+  - Editing an approved Group doesn't send it back for review. Revisit later if it's abused.
+  - Rejected Groups are kept (status **rejected**), not deleted, so the Owner can see on their Group page that it wasn't approved. A Site Admin can still approve it later, or delete it from the Admin page.
+  - Until **Notifications** exists, the Owner learns the outcome on their Group page and in My Groups. **Notifications** adds an email to the Owner when their Group is approved or rejected.
 
 **Done when:** a Group added by a User only appears on the Groups page after a Site Admin approves it.
 
@@ -253,6 +258,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 **What it is:** Messages sent to Members when their Group posts something.
 
 - Sent for: new Announcements, new Events, and Event changes or cancellations.
+- Also emails a Group Owner when a Site Admin approves or rejects their new Group (see **Group Approval**, which shows it only on the Group page until then). Once that email exists, decide whether rejected Groups should be deleted instead of kept.
 - **Channels:** email and text (SMS), using contact info from the User's profile.
 - Users pick their channel(s) in their profile. Text requires a phone number and explicit opt-in.
 - Every Notification links back to the Group page.

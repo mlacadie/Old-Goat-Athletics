@@ -3,6 +3,7 @@ import { colors } from '../../theme'
 import type { Group, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
 import type { DateKey } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
+import ApprovalNotice from './ApprovalNotice'
 import GroupHero from './GroupHero'
 import { GroupMembershipProvider } from './GroupMembership'
 import GroupLinks from './GroupLinks'
@@ -15,6 +16,8 @@ interface Props {
   role: GroupRole
   /** The viewer is the Owner or a Site Admin, so the hero offers Edit Group. */
   canEdit: boolean
+  /** Site Admins can approve or reject a Group waiting for approval right from its page. */
+  siteAdmin: boolean
   /** Null unless the viewer is a Member, the Owner, or a Site Admin. */
   membersOnly: MembersOnlyContent | null
   /** Set on private Groups only: how a viewer who isn't a Member can get in. */
@@ -25,14 +28,19 @@ interface Props {
 /**
  * One Group's page: its public info for everyone, then the members-only area (locked for
  * non-members). On a private Group, non-members get the private Group lock in its place instead.
+ * While the Group waits for approval (or was rejected), its Owner and Site Admins, the only people
+ * who can see it, get a notice under the hero.
  */
-export default function GroupPage({ group, role, canEdit, membersOnly, access, today }: Props) {
+export default function GroupPage({ group, role, canEdit, siteAdmin, membersOnly, access, today }: Props) {
   const links = group.links ?? []
 
   return (
     <GroupMembershipProvider groupId={group.id} initiallyMember={role === 'member'}>
       <GroupJoinRequestProvider groupId={group.id} initiallyRequested={access?.requested ?? false}>
         <GroupHero group={group} role={role} canEdit={canEdit} access={access} />
+        {group.status !== 'approved' && (
+          <ApprovalNotice groupId={group.id} groupName={group.name} status={group.status} siteAdmin={siteAdmin} />
+        )}
         <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: colors.bone }}>
           <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
             <Stack
