@@ -5,7 +5,7 @@ import { groupPath } from '../../data/groups'
 import { PAST_DATE_ERROR, parseEventForm, type EventFormResult } from '../../lib/eventForm'
 import { createEvent, deleteEvent, updateEvent, upcomingFrom } from '../../lib/events'
 import { getGroupManagerId } from '../../lib/groupManager'
-import { isUuid } from '../../lib/ids'
+import { assertText, isUuid } from '../../lib/ids'
 import { canManageEvents } from '../../lib/viewer'
 
 const GONE = 'This Event was deleted. Refresh the page to see the latest.'
@@ -17,12 +17,15 @@ function getManagerId(groupId: string) {
 
 /** Owner or Site Admin: posts an Event to the Group, then refreshes its Group page. */
 export async function postEvent(groupId: string, formData: FormData): Promise<EventFormResult> {
+  assertText(groupId)
   const manager = await getManagerId(groupId)
   if ('error' in manager) return { errors: { form: manager.error } }
 
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
-  // Only upcoming Events are shown, so one dated in the past would save and then vanish.
+  // Only upcoming Events are shown, so a past one would save and then vanish. Deliberately lenient by
+  // a day: this is yesterday in US Eastern time, so a Group behind Eastern can still post for its own
+  // today. The dialog already refuses dates before the viewer's today.
   if (parsed.event.date < upcomingFrom()) return { errors: { date: PAST_DATE_ERROR } }
 
   await createEvent(groupId, manager.userId, parsed.event)
@@ -32,12 +35,15 @@ export async function postEvent(groupId: string, formData: FormData): Promise<Ev
 
 /** Owner or Site Admin: saves changes to one of the Group's Events, then refreshes its Group page. */
 export async function editEvent(groupId: string, id: string, formData: FormData): Promise<EventFormResult> {
+  assertText(groupId, id)
   const manager = await getManagerId(groupId)
   if ('error' in manager) return { errors: { form: manager.error } }
 
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
-  // Only upcoming Events are shown, so one dated in the past would save and then vanish.
+  // Only upcoming Events are shown, so a past one would save and then vanish. Deliberately lenient by
+  // a day: this is yesterday in US Eastern time, so a Group behind Eastern can still post for its own
+  // today. The dialog already refuses dates before the viewer's today.
   if (parsed.event.date < upcomingFrom()) return { errors: { date: PAST_DATE_ERROR } }
 
   const saved = isUuid(id) && (await updateEvent(groupId, id, parsed.event))
@@ -51,6 +57,7 @@ export async function editEvent(groupId: string, id: string, formData: FormData)
  * restores a cancelled one, then refreshes its Group page. An error if it's gone or not allowed.
  */
 export async function setEventCancelled(groupId: string, id: string, cancelled: boolean): Promise<void> {
+  assertText(groupId, id)
   // Server action arguments come from the browser, so check this is really true or false.
   if (typeof cancelled !== 'boolean') throw new Error('Bad request.')
   const manager = await getManagerId(groupId)
@@ -65,6 +72,7 @@ export async function setEventCancelled(groupId: string, id: string, cancelled: 
  * error if it's already gone or not allowed.
  */
 export async function removeEvent(groupId: string, id: string): Promise<void> {
+  assertText(groupId, id)
   const manager = await getManagerId(groupId)
   if ('error' in manager) throw new Error(manager.error)
   const deleted = isUuid(id) && (await deleteEvent(groupId, id))

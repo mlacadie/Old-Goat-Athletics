@@ -12,6 +12,8 @@ export interface GroupEvents {
   upcoming: GroupEvent[]
   /** The Event in Next up: the one the viewer picked, else the next one that isn't cancelled. */
   shown: GroupEvent | undefined
+  /** `shown` already finished today (the viewer picked it on the Calendar). */
+  shownIsOver: boolean
   /** `shown` is the next Event (rather than a later one the viewer picked). */
   shownIsNext: boolean
   /**

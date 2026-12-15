@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { todayKey, type DateKey } from '../../lib/calendar'
+import { eventIsOver, nowTimeKey, todayKey, type DateKey, type TimeOfDay } from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
 import EventDialog from './EventDialog'
 import { GroupEventsContext } from './useGroupEvents'
@@ -21,29 +21,33 @@ interface Editor {
  * Calendar shows it in Next up. For the Owner and Site Admins (`canManage`) it also holds the Event
  * form (`EventDialog`), which + Event and Edit Event open.
  *
- * `serverToday` is today on the server, used for the first render so it matches the HTML; the
- * browser then switches to the viewer's own today, which differs near midnight or across time zones.
+ * `serverToday` and `serverTime` are now on the server (US Eastern), used for the first render so it
+ * matches the HTML; the browser then switches to the viewer's own today and time. Next up skips
+ * Events that already finished today (see `eventIsOver`); the Calendar still lists them until the day ends.
  */
 export default function GroupEventsProvider({
   groupId,
   events,
   serverToday,
+  serverTime,
   canManage,
   children,
 }: {
   groupId: string
   events: GroupEvent[]
   serverToday: DateKey
+  serverTime: TimeOfDay
   canManage: boolean
   children: ReactNode
 }) {
   const today = useSyncExternalStore(subscribeToNothing, todayKey, () => serverToday)
+  const now = useSyncExternalStore(subscribeToNothing, nowTimeKey, () => serverTime)
   const [pickedId, setPickedId] = useState<string>()
   const [editor, setEditor] = useState<Editor>({ open: false, key: 0 })
 
   // The server sends Events from yesterday on, so every viewer's today is covered; drop any already past here.
   const upcoming = events.filter((event) => event.date >= today)
-  const next = upcoming.find((event) => !event.cancelled)
+  const next = upcoming.find((event) => !event.cancelled && !eventIsOver(event, today, now))
   // A picked Event that was since deleted (or is past) falls back to the next one.
   const shown = upcoming.find((event) => event.id === pickedId) ?? next
 
@@ -54,6 +58,7 @@ export default function GroupEventsProvider({
         upcoming,
         shown,
         shownIsNext: shown !== undefined && shown === next,
+        shownIsOver: shown !== undefined && eventIsOver(shown, today, now),
         pickedId: shown?.id === pickedId ? pickedId : undefined,
         pick: setPickedId,
         canManage,

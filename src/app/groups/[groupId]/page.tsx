@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import GroupPage from '../../../components/groups/GroupPage'
-import { todayKey } from '../../../lib/calendar'
+import { easternNow } from '../../../lib/easternTime'
 import { getGroup, getInviteToken } from '../../../lib/groups'
 import { hasRequested } from '../../../lib/joinRequests'
 import { getMembersOnlyContent } from '../../../lib/membersOnly'
@@ -89,7 +89,8 @@ export default async function Page({ params, searchParams }: Props) {
     getPrivateGroupAccess(group, role, userId, invite),
   ])
 
-  const today = todayKey()
+  // US Eastern, not the server's own clock (UTC), which is already tomorrow by the US evening.
+  const { today, time } = easternNow()
 
   return (
     <GroupPage
@@ -102,6 +103,7 @@ export default async function Page({ params, searchParams }: Props) {
       membersOnly={membersOnly}
       access={access}
       today={today}
+      nowTime={time}
     />
   )
 }

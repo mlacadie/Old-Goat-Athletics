@@ -3,26 +3,19 @@ import { and, asc, eq, gte } from 'drizzle-orm'
 import { getDb } from '../db'
 import { events } from '../db/schema'
 import type { GroupEvent } from '../types/group'
-import { toDateKey, type DateKey } from './calendar'
+import type { DateKey } from './calendar'
+import { easternYesterday } from './easternTime'
 import type { EventInput } from './eventForm'
 
 /** The most upcoming Events a Group page loads. */
 const MAX_UPCOMING_EVENTS = 200
 
-const easternDateParts = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-})
-
 /**
- * Yesterday in US Eastern time. Events from then on count as upcoming on the server: Groups' local
- * days run up to a day behind Eastern, and the browser drops any that are past for its own today.
+ * The earliest date that counts as upcoming on the server: yesterday in US Eastern time, since
+ * Groups' local days run up to a day behind Eastern. The browser drops any past for its own today.
  */
 export function upcomingFrom(now: Date = new Date()): DateKey {
-  const parts = Object.fromEntries(easternDateParts.formatToParts(now).map((part) => [part.type, part.value]))
-  return toDateKey(new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - 1))
+  return easternYesterday(now)
 }
 
 /** "18:30" for the database's "18:30:00". */

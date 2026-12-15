@@ -1,5 +1,5 @@
 import { Box, Stack } from '@mui/material'
-import type { DateKey } from '../../lib/calendar'
+import type { DateKey, TimeOfDay } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
 import type { MembersOnlyContent } from '../../types/group'
 import GroupAnnouncements from './GroupAnnouncements'
@@ -20,7 +20,9 @@ interface Props {
   canManageEvents: boolean
   /** Null for non-members (Site Admins excepted): the server never loads members-only content for them. */
   content: MembersOnlyContent | null
+  /** Today and the time of day on the server, in US Eastern time, for the first render. */
   today: DateKey
+  nowTime: TimeOfDay
 }
 
 /**
@@ -39,6 +41,7 @@ export default function MembersOnlySection({
   canManageEvents,
   content,
   today,
+  nowTime,
 }: Props) {
   const locked = content === null
 
@@ -47,6 +50,7 @@ export default function MembersOnlySection({
       groupId={groupId}
       events={content?.events ?? []}
       serverToday={today}
+      serverTime={nowTime}
       canManage={!locked && canManageEvents}
     >
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'flex-start' }, mt: { xs: 4, md: 5 } }}>

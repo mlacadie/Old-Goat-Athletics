@@ -121,3 +121,31 @@ export function monthOffset(today: DateKey, dateKey: DateKey): number {
   const [year, month] = dateKey.split('-').map(Number)
   return (year - todayYear) * 12 + (month - todayMonth)
 }
+
+/** The time of day now (`HH:MM`) where this code runs: the viewer's own time in the browser. */
+export function nowTimeKey(): TimeOfDay {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
+/** How long an Event without an end time counts as still going, after it starts. */
+const DEFAULT_EVENT_MINUTES = 60
+
+function toMinutes(time: TimeOfDay): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+/**
+ * Whether an Event has finished by `now` on `today`: an earlier day, or earlier today and past its
+ * end time (or an hour after it started, when it has no end time).
+ */
+export function eventIsOver(
+  event: { date: DateKey; startTime: TimeOfDay; endTime: TimeOfDay | null },
+  today: DateKey,
+  now: TimeOfDay,
+): boolean {
+  if (event.date !== today) return event.date < today
+  const ends = event.endTime ? toMinutes(event.endTime) : toMinutes(event.startTime) + DEFAULT_EVENT_MINUTES
+  return ends <= toMinutes(now)
+}

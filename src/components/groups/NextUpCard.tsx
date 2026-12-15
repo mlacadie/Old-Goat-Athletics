@@ -32,13 +32,14 @@ const cardButtonSx = {
 } as const
 
 /** What the small gold line above the title says about the shown Event. */
-function kicker(event: GroupEvent, isNext: boolean): string {
+function kicker(event: GroupEvent, isNext: boolean, isOver: boolean): string {
   if (event.cancelled) return 'Cancelled'
+  if (isOver) return 'Earlier today'
   return isNext ? 'Next up' : 'Coming up'
 }
 
 /** The shown Event: its date badge, title, day and time, place, and details. */
-function EventDetails({ event, isNext }: { event: GroupEvent; isNext: boolean }) {
+function EventDetails({ event, isNext, isOver }: { event: GroupEvent; isNext: boolean; isOver: boolean }) {
   const badge = dateBadge(event.date)
   return (
     <>
@@ -50,7 +51,7 @@ function EventDetails({ event, isNext }: { event: GroupEvent; isNext: boolean })
       </Box>
       <Stack spacing={0.75} sx={{ flex: '1 1 260px', minWidth: 0 }}>
         <Typography id="next-up-heading" component="h2" sx={{ ...sectionLabelSx, m: 0, color: colors.goldLight }}>
-          {kicker(event, isNext)}
+          {kicker(event, isNext, isOver)}
         </Typography>
         <Typography
           variant="h3"
@@ -87,7 +88,7 @@ function EventDetails({ event, isNext }: { event: GroupEvent; isNext: boolean })
  * picked, marked cancelled. The Owner and Site Admins get Edit Event, or Add an Event when there are none.
  */
 export default function NextUpCard() {
-  const { shown, shownIsNext, canManage, openEditor } = useGroupEvents()
+  const { shown, shownIsNext, shownIsOver, canManage, openEditor } = useGroupEvents()
 
   return (
     <Box
@@ -106,7 +107,7 @@ export default function NextUpCard() {
     >
       {shown ? (
         <>
-          <EventDetails event={shown} isNext={shownIsNext} />
+          <EventDetails event={shown} isNext={shownIsNext} isOver={shownIsOver} />
           {canManage && (
             <Button variant="outlined" onClick={() => openEditor(shown)} sx={cardButtonSx}>
               Edit Event

@@ -13,7 +13,7 @@ import type { EventWhen } from './eventWhen'
 /**
  * The Event form's Date, Starts, and Ends (optional) fields: MUI X pickers, styled by the site's
  * theme. Type into them, or open the calendar or clock. Phones get full-screen pickers. An
- * Event can't be dated before `minDate` (today).
+ * Event can't be dated before `minDate`.
  */
 export default function EventWhenFields({
   when,
@@ -24,8 +24,11 @@ export default function EventWhenFields({
   when: EventWhen
   onChange: (when: EventWhen) => void
   errors: EventFormErrors
-  /** Earliest day the date picker offers, or undefined to allow any (editing an Event). */
-  minDate?: DateKey
+  /**
+   * Earliest day the date picker offers: today, for new Events and edits alike. The picker only marks
+   * earlier days red; `EventDialog` refuses them on submit.
+   */
+  minDate: DateKey
 }) {
   const fieldSlot = (field: 'date' | 'startTime' | 'endTime', required: boolean) => ({
     textField: { fullWidth: true, required, error: Boolean(errors[field]), helperText: errors[field] },
@@ -38,7 +41,7 @@ export default function EventWhenFields({
           label="Date"
           value={when.date}
           onChange={(date) => onChange({ ...when, date })}
-          minDate={minDate ? dayjs(minDate) : undefined}
+          minDate={dayjs(minDate)}
           slotProps={fieldSlot('date', true)}
         />
         <TimePicker

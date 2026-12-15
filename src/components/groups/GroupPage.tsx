@@ -1,7 +1,7 @@
 import { Box, Chip, Container, Stack, Typography } from '@mui/material'
 import { colors } from '../../theme'
 import type { Group, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
-import type { DateKey } from '../../lib/calendar'
+import type { DateKey, TimeOfDay } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
 import ApprovalNotice from './ApprovalNotice'
 import GroupHero from './GroupHero'
@@ -26,7 +26,9 @@ interface Props {
   membersOnly: MembersOnlyContent | null
   /** Set on private Groups only: how a viewer who isn't a Member can get in. */
   access?: PrivateGroupAccess
+  /** Today and the time of day on the server, in US Eastern time. */
   today: DateKey
+  nowTime: TimeOfDay
 }
 
 /**
@@ -45,6 +47,7 @@ export default function GroupPage({
   membersOnly,
   access,
   today,
+  nowTime,
 }: Props) {
   const links = group.links ?? []
 
@@ -93,6 +96,7 @@ export default function GroupPage({
                 canManageEvents={canManageEvents}
                 content={membersOnly}
                 today={today}
+                nowTime={nowTime}
               />
             )}
           </Container>
