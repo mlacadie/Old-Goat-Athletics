@@ -152,14 +152,18 @@ export async function editGroup(groupId: string, formData: FormData): Promise<Gr
 
 /**
  * Deletes a Group, with its Memberships and Requests to join, for its Owner or a Site Admin. Then
- * refreshes everywhere Groups are listed and opens the Groups page. An error if the Group is already
- * gone or the User may not delete it.
+ * refreshes everywhere Groups are listed and opens the Groups page. An error, with the reason, if the
+ * Group is already gone or the User may not delete it.
  */
 export async function deleteOwnedGroup(groupId: string): Promise<void> {
   const { userId } = await auth()
   if (!userId) throw new Error('Sign in to delete your Group.')
   const deleted = await deleteGroup(groupId, { userId, siteAdmin: await isSiteAdmin() })
-  if (!deleted) throw new Error('Only the Group Owner or a Site Admin can delete this Group.')
+  if (!deleted) {
+    // Say why: a Site Admin may have deleted it first, which isn't a permissions problem.
+    if (!(await getGroup(groupId))) throw new Error('That Group was already deleted.')
+    throw new Error('Only the Group Owner or a Site Admin can delete this Group.')
+  }
   revalidatePath('/groups', 'layout')
   revalidatePath('/profile/groups')
   revalidatePath('/admin')

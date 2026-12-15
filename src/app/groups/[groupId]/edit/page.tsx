@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import DeleteGroupSection from '../../../../components/groups/DeleteGroupSection'
 import GroupForm from '../../../../components/groups/GroupForm'
 import { groupPath } from '../../../../data/groups'
 import { getGroup, listKnownCities } from '../../../../lib/groups'
@@ -38,8 +37,7 @@ export default async function Page({ params }: Props) {
       knownCities={await listKnownCities()}
       canSetVisibility={canSetVisibility(role)}
       action={editGroup.bind(null, group.id)}
-    >
-      <DeleteGroupSection groupId={group.id} groupName={group.name} />
-    </GroupForm>
+      canDelete
+    />
   )
 }

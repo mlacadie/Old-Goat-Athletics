@@ -125,7 +125,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - **Becoming a Site Admin:** `{ "role": "admin" }` in the User's Clerk **public metadata**, set by hand in the Clerk dashboard (separately for the Development and Production instances). Users can't edit their own public metadata. The role is added to the session token, so checking it needs no extra lookup, and it works the same on production, previews, and local dev (no per-Neon-branch data).
 - **Being a Site Admin is not a Group role.** A Site Admin isn't a Member of every Group; they have extra powers on top of whatever their role in a Group is (Visitor, User, Member, Owner).
 - **Edit any Group:** Site Admins see **Edit Group** on every Group card and Group page, and can save changes to any Group. The Owner stays the Owner.
-- **Delete any Group:** Site Admins can delete a Group, after a confirmation. Its Memberships go with it.
+- **Delete any Group:** Site Admins can delete a Group, after a confirmation. Its Memberships go with it. **Added later:** Group Owners can delete their own Group the same way, from its Edit Group page.
 - **Members-only content:** Site Admins see every Group's members-only content without joining.
 - **Admin page:** `/admin`, Site Admins only, lists every Group (name, Owner's display name, date added) with links to view, edit, or delete. **Group Approval** adds its pending queue here. Linked from the Header's avatar menu for Site Admins only.
 - **Checked on the server:** the proxy protects `/admin`, and every page and server action checks the role again. Hiding buttons is never the protection.

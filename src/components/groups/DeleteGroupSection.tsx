@@ -1,21 +1,32 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, type TransitionStartFunction } from 'react'
 import { unstable_rethrow } from 'next/navigation'
 import { Button, Paper, Stack, Typography } from '@mui/material'
 import { colors } from '../../theme'
 import { deleteOwnedGroup } from '../../app/groups/actions'
+import type { Group } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
 import { sectionLabelSx } from './styles'
 
 /**
- * Under the Edit Group form: deletes the Group after asking first. The server then opens the Groups
- * page, where the Group is no longer listed.
+ * Under the Edit Group form: deletes the Group after asking first, then the server opens the Groups
+ * page. The delete runs in the form's `startDeleteTransition`, so the form can disable Save while it
+ * runs, and Delete stays disabled while the form is `saving`.
  */
-export default function DeleteGroupSection({ groupId, groupName }: { groupId: string; groupName: string }) {
+export default function DeleteGroupSection({
+  group,
+  saving,
+  deleting,
+  startDeleteTransition,
+}: {
+  group: Pick<Group, 'id' | 'name'>
+  saving: boolean
+  deleting: boolean
+  startDeleteTransition: TransitionStartFunction
+}) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string>()
-  const [isPending, startTransition] = useTransition()
 
   const close = () => {
     setError(undefined)
@@ -24,9 +35,9 @@ export default function DeleteGroupSection({ groupId, groupName }: { groupId: st
 
   const confirm = () => {
     setError(undefined)
-    startTransition(async () => {
+    startDeleteTransition(async () => {
       try {
-        await deleteOwnedGroup(groupId)
+        await deleteOwnedGroup(group.id)
       } catch (caught) {
         // Deleting ends in the action's redirect(), which rejects here. Let Next handle it.
         unstable_rethrow(caught)
@@ -47,23 +58,29 @@ export default function DeleteGroupSection({ groupId, groupName }: { groupId: st
           Delete this Group
         </Typography>
         <Typography sx={{ color: 'text.secondary' }}>
-          Removes it from the Groups page for good. Every Member loses their Membership, and pending requests to
-          join are dropped.
+          Deletes it and its Group page for good. Every Member loses their Membership, and pending requests to join
+          are dropped.
         </Typography>
-        <Button variant="outlined" color="error" onClick={() => setOpen(true)} sx={{ minHeight: 48 }}>
+        <Button
+          variant="outlined"
+          color="error"
+          disabled={saving || deleting}
+          onClick={() => setOpen(true)}
+          sx={{ minHeight: 48 }}
+        >
           Delete Group
         </Button>
       </Stack>
       <ConfirmDialog
         open={open}
         title="Delete Group?"
-        confirmLabel={isPending ? 'Deleting…' : 'Delete Group'}
-        pending={isPending}
+        confirmLabel={deleting ? 'Deleting…' : 'Delete Group'}
+        pending={deleting || saving}
         error={error}
         onConfirm={confirm}
         onClose={close}
       >
-        {groupName} and its Group page will be removed for good, and every Member will lose their Membership. This
+        {group.name} and its Group page will be removed for good, and every Member will lose their Membership. This
         can&rsquo;t be undone.
       </ConfirmDialog>
     </Paper>
