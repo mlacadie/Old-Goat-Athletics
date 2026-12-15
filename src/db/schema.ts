@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, check, index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { GroupLink } from '../types/group'
 
 /**
@@ -107,5 +107,35 @@ export const joinRequests = pgTable(
     primaryKey({ columns: [table.userId, table.groupId] }),
     // The primary key covers "this User's requests"; this covers "this Group's requests".
     index('join_requests_group_id_idx').on(table.groupId),
+  ],
+)
+
+/**
+ * An Announcement: a post from a Group to its Members (news, updates, reminders). Written by the
+ * Group Owner or a Site Admin from the Group page, and shown to Members newest first. Rows go away
+ * with their Group.
+ */
+export const announcements = pgTable(
+  'announcements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    /**
+     * The Clerk user id of whoever posted it (the Owner or a Site Admin). Not a foreign key, so an
+     * Announcement outlives its author's account, like `groups.ownerId`.
+     */
+    authorId: text('author_id').notNull(),
+    title: text('title').notNull(),
+    /** Plain text. Line breaks are kept when it's shown. */
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When it was last edited, or null if never: edited Announcements say so. */
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+  },
+  (table) => [
+    // A Group's Announcements, newest first.
+    index('announcements_group_id_created_at_idx').on(table.groupId, table.createdAt.desc()),
   ],
 )

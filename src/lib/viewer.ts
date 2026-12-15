@@ -70,3 +70,11 @@ export function canSetVisibility(role: GroupRole): boolean {
 export function canManageRequests(role: GroupRole, siteAdmin: boolean): boolean {
   return canEditGroup(role, siteAdmin)
 }
+
+/**
+ * The Owner posts, edits, and deletes their Group's Announcements; Site Admins can on any Group.
+ * Members only read them.
+ */
+export function canManageAnnouncements(role: GroupRole, siteAdmin: boolean): boolean {
+  return canEditGroup(role, siteAdmin)
+}

@@ -13,6 +13,8 @@ interface Props {
   groupId: string
   groupName: string
   role: GroupRole
+  /** The viewer is the Owner or a Site Admin, so they can post, edit, and delete Announcements. */
+  canManage: boolean
   /** Null for non-members (Site Admins excepted): the server never loads members-only content for them. */
   content: MembersOnlyContent | null
   today: DateKey
@@ -25,7 +27,7 @@ interface Props {
  * the Owner and Site Admins also get the invite link and Requests to join card under Members, and non-members never reach
  * this section (they get `PrivateGroupLock`).
  */
-export default function MembersOnlySection({ groupId, groupName, role, content, today }: Props) {
+export default function MembersOnlySection({ groupId, groupName, role, canManage, content, today }: Props) {
   const locked = content === null
 
   return (
@@ -36,7 +38,7 @@ export default function MembersOnlySection({ groupId, groupName, role, content, 
         ) : (
           <NextUpCard />
         )}
-        <GroupAnnouncements locked={locked} />
+        <GroupAnnouncements groupId={groupId} list={content?.announcements ?? null} canManage={canManage} />
       </Stack>
       <Box sx={{ flex: { md: '1 1 340px' }, minWidth: 0 }}>
         <Stack spacing={3}>

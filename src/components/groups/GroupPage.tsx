@@ -16,6 +16,8 @@ interface Props {
   role: GroupRole
   /** The viewer is the Owner or a Site Admin, so the hero offers Edit Group. */
   canEdit: boolean
+  /** The viewer is the Owner or a Site Admin, so can post, edit, and delete Announcements. */
+  canManageAnnouncements: boolean
   /** Site Admins can approve or reject a Group waiting for approval right from its page. */
   siteAdmin: boolean
   /** Null unless the viewer is a Member, the Owner, or a Site Admin. */
@@ -31,7 +33,7 @@ interface Props {
  * While the Group waits for approval (or was rejected), its Owner and Site Admins, the only people
  * who can see it, get a notice under the hero.
  */
-export default function GroupPage({ group, role, canEdit, siteAdmin, membersOnly, access, today }: Props) {
+export default function GroupPage({ group, role, canEdit, canManageAnnouncements, siteAdmin, membersOnly, access, today }: Props) {
   const links = group.links ?? []
 
   return (
@@ -75,6 +77,7 @@ export default function GroupPage({ group, role, canEdit, siteAdmin, membersOnly
                 groupId={group.id}
                 groupName={group.name}
                 role={role}
+                canManage={canManageAnnouncements}
                 content={membersOnly}
                 today={today}
               />
