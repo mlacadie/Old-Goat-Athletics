@@ -122,14 +122,18 @@ function AnnouncementForm({
   )
 }
 
-/** Runs `save`, then, if it saved, `refresh`, so the list shows the change before the form closes. */
+/**
+ * Runs `save`, then `refresh`, so the list shows the change before the form closes. Also refreshes
+ * when the server refused the whole form (`errors.form`, e.g. someone else deleted the Announcement),
+ * so a card that is gone disappears instead of lingering. Not for field errors, which keep the form.
+ */
 function thenRefresh(
   save: (formData: FormData) => Promise<AnnouncementFormResult>,
   refresh: () => Promise<void>,
 ): (formData: FormData) => Promise<AnnouncementFormResult> {
   return async (formData) => {
     const result = await save(formData)
-    if (Object.keys(result.errors).length === 0) await refresh()
+    if (Object.keys(result.errors).length === 0 || result.errors.form) await refresh()
     return result
   }
 }
@@ -178,7 +182,9 @@ function AnnouncementCard({
       try {
         await removeAnnouncement(groupId, announcement.id)
       } catch {
-        setDeleteError('Couldn’t delete this Announcement. It may have been deleted already; refresh the page to check.')
+        setDeleteError('Couldn’t delete this Announcement. It may have been deleted already.')
+        // If it was, this takes the card (and this dialog) away.
+        await refresh()
         return
       }
       setConfirmOpen(false)
@@ -258,7 +264,7 @@ function AnnouncementList({
   state: AnnouncementFeedState
   canManage: boolean
 }) {
-  const { feed, loadOlder, refresh, isLoadingOlder, loadFailed } = state
+  const { feed, loadOlder, loadOlderOnScroll, refresh, isLoadingOlder, loadFailed } = state
   const list = (
     <Stack component="ul" spacing={1.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
       {feed.items.map((announcement) => (
@@ -283,7 +289,7 @@ function AnnouncementList({
         tabIndex={0}
         onScroll={(scrolled) => {
           const box = scrolled.currentTarget
-          if (box.scrollHeight - box.scrollTop - box.clientHeight < LOAD_AHEAD) loadOlder()
+          if (box.scrollHeight - box.scrollTop - box.clientHeight < LOAD_AHEAD) loadOlderOnScroll()
         }}
         sx={{
           maxHeight: { xs: '34rem', md: '38rem' },

@@ -6,7 +6,7 @@ import { groupPath } from '../../data/groups'
 import { parseAnnouncementForm, type AnnouncementFormResult } from '../../lib/announcementForm'
 import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from '../../lib/announcements'
 import { getGroup } from '../../lib/groups'
-import { isUuid } from '../../lib/ids'
+import { assertText, isUuid } from '../../lib/ids'
 import { loadAnnouncements } from '../../lib/membersOnly'
 import { canManageAnnouncements, getGroupRole, isSiteAdmin } from '../../lib/viewer'
 import type { AnnouncementFeed } from '../../types/group'
@@ -29,6 +29,7 @@ async function getManagerId(groupId: string): Promise<{ userId: string } | { err
 
 /** Owner or Site Admin: posts an Announcement to the Group, then refreshes its Group page. */
 export async function postAnnouncement(groupId: string, formData: FormData): Promise<AnnouncementFormResult> {
+  assertText(groupId)
   const manager = await getManagerId(groupId)
   if ('error' in manager) return { errors: { form: manager.error } }
 
@@ -42,6 +43,7 @@ export async function postAnnouncement(groupId: string, formData: FormData): Pro
 
 /** Owner or Site Admin: saves changes to one of the Group's Announcements, then refreshes its Group page. */
 export async function editAnnouncement(groupId: string, id: string, formData: FormData): Promise<AnnouncementFormResult> {
+  assertText(groupId, id)
   const manager = await getManagerId(groupId)
   if ('error' in manager) return { errors: { form: manager.error } }
 
@@ -59,6 +61,7 @@ export async function editAnnouncement(groupId: string, id: string, formData: Fo
  * error, with the reason, if it's already gone or the User may not delete it.
  */
 export async function removeAnnouncement(groupId: string, id: string): Promise<void> {
+  assertText(groupId, id)
   const manager = await getManagerId(groupId)
   if ('error' in manager) throw new Error(manager.error)
   const deleted = isUuid(id) && (await deleteAnnouncement(groupId, id))
@@ -72,7 +75,8 @@ export async function removeAnnouncement(groupId: string, id: string): Promise<v
  * anyone else, who never sees Announcements.
  */
 export async function fetchAnnouncements(groupId: string, after: string | null, limit: number): Promise<AnnouncementFeed> {
-  if ((after !== null && typeof after !== 'string') || typeof limit !== 'number') throw new Error('Bad request.')
+  assertText(groupId)
+  if ((after !== null && typeof after !== 'string') || !Number.isFinite(limit)) throw new Error('Bad request.')
   const feed = await loadAnnouncements(groupId, after, limit)
   if (!feed) throw new Error('Only Members can see this Group’s Announcements.')
   return feed

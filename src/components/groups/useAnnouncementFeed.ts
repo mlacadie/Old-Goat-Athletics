@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { fetchAnnouncements } from '../../app/groups/announcementActions'
 import { ANNOUNCEMENTS_PAGE_SIZE } from '../../data/announcements'
 import type { AnnouncementFeed } from '../../types/group'
@@ -10,6 +10,8 @@ export interface AnnouncementFeedState {
   feed: AnnouncementFeed
   /** Loads the next, older page, unless one is loading or there's none left. */
   loadOlder: () => void
+  /** `loadOlder` for scrolling: does nothing after a failed load, so scrolling doesn't keep retrying. */
+  loadOlderOnScroll: () => void
   /** Loads again, as many as are shown, after the Owner posts, edits, or deletes one. Never throws. */
   refresh: () => Promise<void>
   isLoadingOlder: boolean
@@ -26,10 +28,13 @@ export function useAnnouncementFeed(groupId: string, initialFeed: AnnouncementFe
   const [feed, setFeed] = useState(initialFeed)
   const [isLoadingOlder, startTransition] = useTransition()
   const [loadFailed, setLoadFailed] = useState(false)
+  // Set at once, unlike `isLoadingOlder`, so several scroll events in one frame start one request.
+  const loading = useRef(false)
 
   const loadOlder = () => {
     const after = feed.nextCursor
-    if (after === null || isLoadingOlder) return
+    if (after === null || loading.current) return
+    loading.current = true
     startTransition(async () => {
       try {
         const page = await fetchAnnouncements(groupId, after, ANNOUNCEMENTS_PAGE_SIZE)
@@ -42,8 +47,15 @@ export function useAnnouncementFeed(groupId: string, initialFeed: AnnouncementFe
         })
       } catch {
         setLoadFailed(true)
+      } finally {
+        loading.current = false
       }
     })
+  }
+
+  // After a failure, scrolling stops retrying on its own; the Try again button still does.
+  const loadOlderOnScroll = () => {
+    if (!loadFailed) loadOlder()
   }
 
   const refresh = async () => {
@@ -54,5 +66,5 @@ export function useAnnouncementFeed(groupId: string, initialFeed: AnnouncementFe
     }
   }
 
-  return { feed, loadOlder, refresh, isLoadingOlder, loadFailed }
+  return { feed, loadOlder, loadOlderOnScroll, refresh, isLoadingOlder, loadFailed }
 }
