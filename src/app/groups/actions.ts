@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { parseGroupForm, type GroupFormResult } from '../../lib/groupForm'
 import { groupPath } from '../../data/groups'
-import { createGroup, getGroup, updateGroup } from '../../lib/groups'
+import { createGroup, deleteGroup, getGroup, updateGroup } from '../../lib/groups'
 import {
   acceptInvite,
   addJoinRequest,
@@ -148,6 +148,22 @@ export async function editGroup(groupId: string, formData: FormData): Promise<Gr
   const saved = await updateGroup(groupId, { userId, siteAdmin }, input)
   if (!saved) return { errors: { form: 'Only the Group Owner or a Site Admin can edit this Group.' } }
   redirect(groupPath(groupId))
+}
+
+/**
+ * Deletes a Group, with its Memberships and Requests to join, for its Owner or a Site Admin. Then
+ * refreshes everywhere Groups are listed and opens the Groups page. An error if the Group is already
+ * gone or the User may not delete it.
+ */
+export async function deleteOwnedGroup(groupId: string): Promise<void> {
+  const { userId } = await auth()
+  if (!userId) throw new Error('Sign in to delete your Group.')
+  const deleted = await deleteGroup(groupId, { userId, siteAdmin: await isSiteAdmin() })
+  if (!deleted) throw new Error('Only the Group Owner or a Site Admin can delete this Group.')
+  revalidatePath('/groups', 'layout')
+  revalidatePath('/profile/groups')
+  revalidatePath('/admin')
+  redirect('/groups')
 }
 
 /**

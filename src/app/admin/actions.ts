@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { approveGroup, deleteGroup, rejectGroup } from '../../lib/groups'
-import { isSiteAdmin } from '../../lib/viewer'
+import { getCurrentUserId, isSiteAdmin } from '../../lib/viewer'
 
 /** Refreshes everywhere a Group's status shows: the Admin page, the Groups page, Group pages, and My Groups. */
 function revalidateGroupPages(): void {
@@ -39,8 +39,9 @@ export async function rejectGroupAsAdmin(groupId: string): Promise<void> {
  * stale) is an error, so the Site Admin hears about it.
  */
 export async function deleteGroupAsAdmin(groupId: string): Promise<void> {
-  if (!(await isSiteAdmin())) throw new Error('Only a Site Admin can delete Groups.')
-  const deleted = await deleteGroup(groupId)
+  const userId = await getCurrentUserId()
+  if (!userId || !(await isSiteAdmin())) throw new Error('Only a Site Admin can delete Groups.')
+  const deleted = await deleteGroup(groupId, { userId, siteAdmin: true })
   revalidateGroupPages()
   if (!deleted) throw new Error('That Group was already deleted.')
 }

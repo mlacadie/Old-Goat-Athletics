@@ -135,19 +135,25 @@ export async function updateGroup(id: string, editor: GroupEditor, input: GroupI
   const updated = await db
     .update(groups)
     .set({ ...fields, ...visibilityColumns(visibility), updatedAt: new Date() })
-    .where(editor.siteAdmin ? eq(groups.id, id) : and(eq(groups.id, id), eq(groups.ownerId, editor.userId)))
+    .where(editableBy(id, editor))
     .returning({ id: groups.id })
   if (updated.length === 0) return false
   if (visibility === 'public') await db.delete(joinRequests).where(eq(joinRequests.groupId, id))
   return true
 }
 
+/** Matches the Group only if the editor owns it or is a Site Admin, so the check is in the same statement. */
+function editableBy(id: string, editor: GroupEditor) {
+  return editor.siteAdmin ? eq(groups.id, id) : and(eq(groups.id, id), eq(groups.ownerId, editor.userId))
+}
+
 /**
- * Deletes a Group and, through the foreign key, its Memberships. Only Site Admins may do this;
- * callers check first. Returns false when there was no such Group.
+ * Deletes a Group and, through the foreign keys, its Memberships and Requests to join, but only if
+ * the editor owns it or is a Site Admin. Returns false when there is no such Group or the editor may
+ * not delete it.
  */
-export async function deleteGroup(id: string): Promise<boolean> {
-  const deleted = await getDb().delete(groups).where(eq(groups.id, id)).returning({ id: groups.id })
+export async function deleteGroup(id: string, editor: GroupEditor): Promise<boolean> {
+  const deleted = await getDb().delete(groups).where(editableBy(id, editor)).returning({ id: groups.id })
   return deleted.length > 0
 }
 

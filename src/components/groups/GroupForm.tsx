@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
   Alert,
@@ -100,7 +100,8 @@ function VisibilityField({ group, error }: { group?: Group; error?: string }) {
 /**
  * The Add / Edit Group form. `group` fills it in for editing. `action` saves it on the server: it
  * redirects to the Group page on success, or returns a message for each field to fix.
- * `canSetVisibility` shows the public / private choice (to the Group Owner only).
+ * `canSetVisibility` shows the public / private choice (to the Group Owner only). `children` shows
+ * under the form (the edit page's Delete Group section).
  */
 export default function GroupForm({
   heading,
@@ -111,6 +112,7 @@ export default function GroupForm({
   knownCities,
   canSetVisibility,
   action,
+  children,
 }: {
   heading: string
   intro: string
@@ -121,6 +123,7 @@ export default function GroupForm({
   knownCities: KnownCity[]
   canSetVisibility: boolean
   action: (formData: FormData) => Promise<GroupFormResult>
+  children?: ReactNode
 }) {
   const [errors, setErrors] = useState<GroupFormErrors>({})
   const [linkRows, setLinkRows] = useState(() => initialLinkRows(group))
@@ -296,6 +299,7 @@ export default function GroupForm({
             </Stack>
           </Stack>
         </Paper>
+        {children}
       </Container>
     </Box>
   )
