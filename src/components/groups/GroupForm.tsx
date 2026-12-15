@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
 import {
   Alert,
   Box,
@@ -146,7 +147,10 @@ export default function GroupForm({
       try {
         const result = await action(formData)
         setErrors(result?.errors ?? {})
-      } catch {
+      } catch (error) {
+        // A successful save ends in the action's redirect(), which rejects here. Let it through to
+        // Next's redirect handling instead of reporting it as a failure.
+        unstable_rethrow(error)
         setErrors({ form: 'Something went wrong saving your Group. Please try again.' })
       }
     })
