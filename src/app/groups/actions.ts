@@ -31,9 +31,12 @@ async function requireUserId(): Promise<string> {
 export async function joinGroup(groupId: string): Promise<void> {
   const userId = await requireUserId()
   const group = await getGroup(groupId)
-  if (group?.visibility === 'private') throw new Error('This Group is private. Request to join instead.')
+  // A pending or rejected Group is "not found" to everyone but its Owner and Site Admins, and none of
+  // them can join it, so treat it like a missing Group: do nothing, and don't reveal that it exists.
+  if (!group || group.status !== 'approved') return
+  if (group.visibility === 'private') throw new Error('This Group is private. Request to join instead.')
   await ensureUser(userId)
-  // Also checks the Group is public, in case it went private since the line above.
+  // Also checks the Group is public and approved, in case that changed since the lines above.
   await addMembership(userId, groupId)
   revalidatePath('/groups', 'layout')
 }

@@ -5,9 +5,11 @@ import Link from 'next/link'
 import {
   Box,
   Button,
+  Chip,
   List,
   ListItemButton,
   ListItemText,
+  Stack,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -30,6 +32,17 @@ function matchesFilter(group: MyGroup, filter: Filter): boolean {
   if (filter === 'owned') return group.isOwner
   if (filter === 'joined') return !group.isOwner
   return true
+}
+
+/** Says when one of the User's own Groups isn't listed yet (Group Approval), or wasn't approved. */
+function ApprovalChip({ status }: { status: MyGroup['status'] }) {
+  if (status === 'pending') {
+    return <Chip label="Waiting for approval" size="small" sx={{ bgcolor: 'rgba(201,152,47,0.2)', fontWeight: 700 }} />
+  }
+  if (status === 'rejected') {
+    return <Chip label="Not approved" size="small" color="error" variant="outlined" sx={{ fontWeight: 700 }} />
+  }
+  return null
 }
 
 /** The My Groups section of the Profile: the Groups a User owns or has joined, filterable by which. */
@@ -69,7 +82,10 @@ export default function MyGroups({ groups }: { groups: MyGroup[] }) {
                 secondary={[group.sport, group.location].filter(Boolean).join(' · ')}
                 slotProps={{ primary: { sx: { fontWeight: 700 } } }}
               />
-              {group.isOwner ? <YourGroupChip tone="light" /> : <MemberChip tone="light" />}
+              <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <ApprovalChip status={group.status} />
+                {group.isOwner ? <YourGroupChip tone="light" /> : <MemberChip tone="light" />}
+              </Stack>
             </ListItemButton>
           ))}
         </List>

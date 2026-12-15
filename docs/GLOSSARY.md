@@ -12,8 +12,8 @@ This describes the site we are building toward, not only what exists today. Term
 | **User** | Someone with an account who is signed in. Every User is also able to do everything a Visitor can. |
 | **Member** | A User who has joined a specific Group. Membership is per Group: one User can be a Member of many Groups. The Group Owner is a Member of their own Group by owning it. Members see a **Member** badge on the Group card and Group page. Stored in the `memberships` table. |
 | **Group Owner** | The User who owns a Group, usually the one who added it. Every Group has exactly one (the `ownerId` field). Sees a **Your Group** badge on their Group card and Group page, edits the Group's info and links with **Edit Group**, chooses whether it is a Public or Private Group, approves or declines its Requests to join, and **(planned)** manages its Announcements and Events. A Site Admin can also edit the Group, but never becomes its Owner. |
-| **Site Admin** | Old Goat Athletics staff with the `admin` role in Clerk. Can edit or delete any Group, remove its Members, manage any private Group's Requests to join and invite link, and see every Group's members-only content without joining, from the Group pages or the **Admin page**. Not a Member of a Group unless they join it. Never sees Users' emails on the site. |
-| **Admin page** | `/admin`, for Site Admins only: every Group, newest first, with **View**, **Edit**, and **Delete**. Linked as **Admin** in a Site Admin's avatar menu. |
+| **Site Admin** | Old Goat Athletics staff with the `admin` role in Clerk. Approves or rejects new Groups, can edit or delete any Group, remove its Members, manage any private Group's Requests to join and invite link, and see every Group's members-only content without joining, from the Group pages or the **Admin page**. Not a Member of a Group unless they join it. Never sees Users' emails on the site. |
+| **Admin page** | `/admin`, for Site Admins only: Groups **waiting for approval** (oldest first, with **Approve** and **Reject**), then every Group, newest first, with **View**, **Edit**, and **Delete**. Linked as **Admin** in a Site Admin's avatar menu. |
 
 "Member" always means *Member of a Group*. Someone with an account is a **User**, not a member of the site.
 
@@ -22,7 +22,7 @@ This describes the site we are building toward, not only what exists today. Term
 | Term | Meaning |
 | --- | --- |
 | **Group** | A club, team, or crew listed on the site (e.g. "Old Goat Track Club"). This is the canonical term. Stored in the `groups` database table. Older copy may say "club"; it means the same thing. |
-| **Groups page** | The directory at `/groups` that lists every Group as a card, with search, sport pills, and a state filter. |
+| **Groups page** | The directory at `/groups` that lists every approved Group as a card, with search, sport pills, and a state filter. |
 | **Sport pills** | The row of sport filter buttons on the Groups page. One pill per sport that has a Group. When the pills don't fit, the row scrolls sideways, shows left/right arrow buttons, and fades the pills out toward the arrows. |
 | **Group card** | One Group's tile on the Groups page: Group image, sport, name, location, description, and two buttons, **View Group** (opens the Group page) and **Join**. On Groups the viewer joined, the card shows a **Member** badge and **Leave** instead of Join. On the Group Owner's own Groups, it shows a **Your Group** badge and **Edit Group** instead. Private Groups get a **Private** badge, and for non-members **Join** (or **Requested**, once they asked) just opens the Group page, where they request to join. Site Admins also get an **Edit Group** icon on every other card. The Group's links live on the Group page, not the card. |
 | **Group page** | A page dedicated to a single Group (e.g. `/groups/old-goat-track-club`), opened from its Group card. Shows the Group banner across the top, then the Group's public info and Group links, then the members-only area. On a private Group, non-members get the **private Group lock** in place of the members-only area. |
@@ -39,6 +39,9 @@ This describes the site we are building toward, not only what exists today. Term
 | **Members list** | The **Members** card on a Group page: avatars (profile photos, or initials) for the Owner and every Member, and **See all**, which opens a dialog of display names (the Owner and "You" marked). Display names only, never contact info. Members can't hide themselves from it. |
 | **Join** | The action a User takes to become a Member of a Group, from its Group card or Group page. Instant, with no approval, on Public Groups; private Groups take a Request to join or an Invite. Visitors are asked to sign in first. Joining also subscribes them to that Group's Notifications. We use "join" rather than "subscribe" in the UI and code. |
 | **Leave** | The opposite of Join, offered to Members in its place. Takes effect right away and stops membership and Notifications. Leaving a private Group asks first. The Owner can't leave their own Group. |
+| **Pending Group** | A new Group **waiting for approval**: not on the Groups page, can't be joined, and seen only by its Owner and Site Admins, with a notice on its Group page. Every new Group starts pending. |
+| **Approved Group** | A Group a Site Admin approved (or that existed before Group Approval). Only approved Groups are listed and can be joined. |
+| **Rejected Group** | A Group a Site Admin didn't approve (**Not approved** in the UI). Kept, but hidden like a pending Group; its Owner sees that it wasn't approved on its Group page. A Site Admin can still approve it. |
 | **Public Group** | A Group anyone can join instantly. The default. |
 | **Private Group** | A Group Users can't join directly: they become Members by accepting an **Invite** or by sending a **Request to join** that the Owner approves. Still listed on the Groups page with its public info, marked **Private**. Only the Owner switches a Group between public and private, from Add a Group or Edit Group. |
 | **Invite** | An offer to join a private Group, sent as its **invite link**: the Group page plus a secret token, which the Owner copies from the card under Members on the Group page and shares however they like. Whoever opens it gets **Accept invite** and becomes a Member when they accept. **Reset link** stops old links working. |
@@ -63,7 +66,7 @@ This describes the site we are building toward, not only what exists today. Term
 | **Profile** | `/profile`, where a User manages their account, in four sections with their own pages: **Account** (profile photo and name), **Sign-in & security** (email, password, Google), **My Groups**, and **Notifications**. Opened from the avatar menu. |
 | **Avatar menu** | The signed-in User's menu in the Header, opened from their photo or initials: Profile, My Groups, Notifications, **Admin** (Site Admins only), and Sign out. |
 | **Profile photo** | An optional picture a User uploads on their Profile, shown in the avatar menu, on the Profile, and in Members lists. Without one, their initials are shown. |
-| **My Groups** | The section of the Profile (`/profile/groups`) listing the Groups a User owns or joined, filtered by All, Owned, or Joined. |
+| **My Groups** | The section of the Profile (`/profile/groups`) listing the Groups a User owns or joined, filtered by All, Owned, or Joined. The User's own Groups that are pending or rejected are marked **Waiting for approval** or **Not approved**. |
 | **Display name** | How a User is shown to others: their first and last name, or "Old Goat" if they set none. Never their email or other contact info. |
 
 ## Notifications (planned)

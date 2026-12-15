@@ -8,15 +8,17 @@ import { ensureUser } from './users'
 import { canManageRequests, canSeeMembersOnly, type GroupRole } from './viewer'
 
 /**
- * A private Group's pending requests and invite link, or undefined for public Groups and for anyone
- * but the Owner and Site Admins.
+ * A private Group's pending requests and invite link, or undefined for public Groups, for anyone
+ * but the Owner and Site Admins, and until the Group is approved (nobody can join it before then).
  */
 async function getPrivateGroupRequests(
-  group: Pick<Group, 'id' | 'visibility'>,
+  group: Pick<Group, 'id' | 'visibility' | 'status'>,
   role: GroupRole,
   siteAdmin: boolean,
 ): Promise<PrivateGroupRequests | undefined> {
-  if (group.visibility !== 'private' || !canManageRequests(role, siteAdmin)) return undefined
+  if (group.visibility !== 'private' || group.status !== 'approved' || !canManageRequests(role, siteAdmin)) {
+    return undefined
+  }
   const [pending, token] = await Promise.all([listPendingRequests(group.id), getInviteToken(group.id)])
   // Every private Group gets a token when it goes private, so this only misses mid-switch.
   if (!token) return undefined
@@ -30,7 +32,7 @@ async function getPrivateGroupRequests(
  * to join and the invite link.
  */
 export async function getMembersOnlyContent(
-  group: Pick<Group, 'id' | 'ownerId' | 'visibility'>,
+  group: Pick<Group, 'id' | 'ownerId' | 'visibility' | 'status'>,
   role: GroupRole,
   userId: string | null,
   siteAdmin: boolean,

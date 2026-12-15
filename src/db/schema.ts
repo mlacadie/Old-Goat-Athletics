@@ -1,4 +1,5 @@
-import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { boolean, check, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 import type { GroupLink } from '../types/group'
 
 /**
@@ -50,9 +51,18 @@ export const groups = pgTable('groups', {
    * invite links working. Only the Owner and Site Admins ever see it.
    */
   inviteToken: text('invite_token').unique(),
+  /**
+   * Group Approval: new Groups start `pending` and only the Owner and Site Admins see them until a
+   * Site Admin approves them. `rejected` Groups stay hidden the same way (kept, not deleted, so the
+   * Owner sees why on their Group page). Only `approved` Groups are listed and can be joined.
+   */
+  status: text('status', { enum: ['pending', 'approved', 'rejected'] }).notNull().default('pending'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [
+  // The enum above is only checked in TypeScript; this stops the database storing any other status.
+  check('groups_status_check', sql`${table.status} in ('pending', 'approved', 'rejected')`),
+])
 
 /**
  * A Membership: a User who joined a Group, which makes them a Member. Each User joins a Group at

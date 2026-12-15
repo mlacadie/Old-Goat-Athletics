@@ -11,6 +11,13 @@ export interface GroupLink {
  */
 export type GroupVisibility = 'public' | 'private'
 
+/**
+ * Where a Group is in Group Approval: new Groups are `pending` until a Site Admin approves or
+ * rejects them. Only `approved` Groups are listed on the Groups page and can be joined; the others
+ * are seen only by their Owner and Site Admins.
+ */
+export type GroupStatus = 'pending' | 'approved' | 'rejected'
+
 /** A club, team, or crew listed on the site. See docs/GLOSSARY.md and the data model in docs/ROADMAP.md. */
 export interface Group {
   /** Unique, URL-safe slug, e.g. "old-goat-track-club". Also the Group page path: /groups/<id>. */
@@ -28,6 +35,7 @@ export interface Group {
   /** The User who owns the Group and can edit its page. */
   ownerId: string
   visibility: GroupVisibility
+  status: GroupStatus
   /** Website and socials shown on the Group page. Up to MAX_GROUP_LINKS; extras are dropped. */
   links?: GroupLink[]
   /** Group image shown on the Group card. Falls back to the default Group image when missing. */
@@ -66,6 +74,8 @@ export interface MyGroup {
   location: string
   /** The User owns this Group; otherwise they joined it. */
   isOwner: boolean
+  /** Pending or rejected Groups are only ever the User's own; joined Groups are always approved. */
+  status: GroupStatus
 }
 
 /**
@@ -101,6 +111,7 @@ export interface AdminGroup {
   ownerName: string | null
   /** When the Group was added, in US Eastern time, e.g. "Jan 5, 2026". */
   added: string
+  status: GroupStatus
 }
 
 /**

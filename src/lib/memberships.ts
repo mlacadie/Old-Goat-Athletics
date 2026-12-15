@@ -7,15 +7,16 @@ import { getInitials } from './displayName'
 
 /**
  * Makes `userId` a Member of a public Group. Does nothing if they already are, own the Group, or there
- * is no such Group, so a double-click or a stale page can't fail. Never joins a private Group: those
- * take an approved request or an invite (see joinRequests.ts). The User's row must already exist
- * (see `ensureUser` in users.ts).
+ * is no such Group, so a double-click or a stale page can't fail. Never joins a private Group (those
+ * take an approved request or an invite; see joinRequests.ts) or one waiting for Group Approval. The
+ * User's row must already exist (see `ensureUser` in users.ts).
  */
 export async function addMembership(userId: string, groupId: string): Promise<void> {
   await getDb().execute(sql`
     insert into ${memberships} (${sql.identifier(memberships.userId.name)}, ${sql.identifier(memberships.groupId.name)})
     select ${userId}, ${groups.id} from ${groups}
     where ${groups.id} = ${groupId} and ${groups.ownerId} <> ${userId} and ${groups.visibility} = 'public'
+      and ${groups.status} = 'approved'
     on conflict do nothing
   `)
 }
@@ -60,6 +61,7 @@ export async function listMyGroups(userId: string): Promise<MyGroup[]> {
       city: groups.city,
       state: groups.state,
       ownerId: groups.ownerId,
+      status: groups.status,
     })
     .from(groups)
     .leftJoin(memberships, and(eq(memberships.groupId, groups.id), eq(memberships.userId, userId)))

@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { and, asc, desc, eq, isNotNull, like, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNotNull, like, ne, or, sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import { groups, joinRequests, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
@@ -28,15 +28,20 @@ function toGroup(row: GroupRow): Group {
     tags: row.tags,
     ownerId: row.ownerId,
     visibility: row.visibility,
+    status: row.status,
     links: row.links.slice(0, MAX_GROUP_LINKS),
     image: row.image ?? undefined,
     banner: row.banner ?? undefined,
   }
 }
 
-/** Every Group on the Groups page, oldest first. */
-export async function listGroups(): Promise<Group[]> {
-  const rows = await getDb().select().from(groups).orderBy(asc(groups.createdAt), asc(groups.name))
+/** Every Group on the Groups page, oldest first: approved ones only (see Group Approval). */
+async function listGroups(): Promise<Group[]> {
+  const rows = await getDb()
+    .select()
+    .from(groups)
+    .where(eq(groups.status, 'approved'))
+    .orderBy(asc(groups.createdAt), asc(groups.name))
   return rows.map(toGroup)
 }
 
@@ -147,6 +152,32 @@ export async function deleteGroup(id: string): Promise<boolean> {
 }
 
 /**
+ * Site Admins only (callers check first): approves a pending or rejected Group, so it's listed and
+ * can be joined. Returns false when there is no such Group or it's already approved.
+ */
+export async function approveGroup(id: string): Promise<boolean> {
+  const updated = await getDb()
+    .update(groups)
+    .set({ status: 'approved', updatedAt: new Date() })
+    .where(and(eq(groups.id, id), ne(groups.status, 'approved')))
+    .returning({ id: groups.id })
+  return updated.length > 0
+}
+
+/**
+ * Site Admins only (callers check first): rejects a pending Group. It stays hidden, and its Owner
+ * sees on their Group page that it wasn't approved. Returns false unless the Group was pending.
+ */
+export async function rejectGroup(id: string): Promise<boolean> {
+  const updated = await getDb()
+    .update(groups)
+    .set({ status: 'rejected', updatedAt: new Date() })
+    .where(and(eq(groups.id, id), eq(groups.status, 'pending')))
+    .returning({ id: groups.id })
+  return updated.length > 0
+}
+
+/**
  * "Jan 5, 2026" in US Eastern time, where Old Goat Athletics is based. A fixed zone, because the
  * server runs in UTC, which would show evening dates as the next day. Server-only, so the browser
  * never renders a different string.
@@ -169,6 +200,7 @@ export async function listGroupsForAdmin(): Promise<AdminGroup[]> {
       state: groups.state,
       ownerName: users.displayName,
       createdAt: groups.createdAt,
+      status: groups.status,
     })
     .from(groups)
     .leftJoin(users, eq(users.id, groups.ownerId))
@@ -180,12 +212,15 @@ export async function listGroupsForAdmin(): Promise<AdminGroup[]> {
   }))
 }
 
-/** Every distinct city, state, and country Groups are in, sorted by city. */
+/**
+ * Every distinct city, state, and country approved Groups are in, sorted by city. Pending and
+ * rejected Groups are left out, so their spellings aren't suggested to everyone.
+ */
 export async function listKnownCities(): Promise<KnownCity[]> {
   const rows = await getDb()
     .selectDistinct({ city: groups.city, state: groups.state, country: groups.country })
     .from(groups)
-    .where(isNotNull(groups.city))
+    .where(and(isNotNull(groups.city), eq(groups.status, 'approved')))
     .orderBy(asc(groups.city))
   return rows.flatMap((row) => (row.city ? [{ ...row, city: row.city }] : []))
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "groups" ADD CONSTRAINT "groups_status_check" CHECK ("groups"."status" in ('pending', 'approved', 'rejected'));

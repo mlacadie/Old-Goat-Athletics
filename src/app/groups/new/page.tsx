@@ -13,7 +13,7 @@ export default async function Page() {
   return (
     <GroupForm
       heading="Add your Group"
-      intro="List your club, team, or crew so other former athletes can find it. You’ll be its Group Owner and can edit it any time."
+      intro="List your club, team, or crew so other former athletes can find it. You’ll be its Group Owner and can edit it any time. A Site Admin reviews new Groups before they’re listed."
       submitLabel="Add Group"
       cancelHref="/groups"
       knownCities={await listKnownCities()}
