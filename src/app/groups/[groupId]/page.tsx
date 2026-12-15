@@ -9,6 +9,7 @@ import { hasJoined } from '../../../lib/memberships'
 import {
   canEditGroup,
   canManageAnnouncements,
+  canManageEvents,
   canSeeGroup,
   getCurrentUserId,
   getGroupRole,
@@ -96,6 +97,7 @@ export default async function Page({ params, searchParams }: Props) {
       role={role}
       canEdit={canEditGroup(role, siteAdmin)}
       canManageAnnouncements={canManageAnnouncements(role, siteAdmin)}
+      canManageEvents={canManageEvents(role, siteAdmin)}
       siteAdmin={siteAdmin}
       membersOnly={membersOnly}
       access={access}

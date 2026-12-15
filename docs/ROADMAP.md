@@ -26,7 +26,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Done |
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
 | #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Done |
-| #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Planned |
+| #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Done |
 | #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Planned |
 | #8 | **Notifications** | Members get email/text for new Announcements and Events | Announcements or Events | Planned |
 | #9 | **Site Redesign** | Update Header and Home page for Visitors and signed-in Users | Accounts, Joining | Planned |
@@ -241,6 +241,8 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Owner can edit or cancel Events.
 - Creating, changing, or cancelling an Event triggers a Notification (once **Notifications** exists).
 
+- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** under the Calendar and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. The Group page shows upcoming Events only; past ones wait for **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
+
 **Done when:** an Owner can manage Events, and Members see upcoming Events on the Group page.
 
 ## 7b. Past Events
@@ -326,7 +328,7 @@ Notification ──> User (recipient), Announcement | Event (source)
 | **Join request** | user, group, requested at. Stored in the `join_requests` table: at most one pending per User and Group. Approving makes a Membership; declining deletes it. |
 | **Membership** | user, group, joined at. Stored in the `memberships` table. The Owner has no Membership (ownership is `Group.owner`); a role column (e.g. co-admins) may come later. |
 | **Announcement** | id, group, author, title, body, created at, edited at. Stored in the `announcements` table. |
-| **Event** | id, group, author, title, description, location, starts at, ends at, cancelled |
+| **Event** | id, group, author, title, description, location, date, start time, end time (optional), cancelled, created/updated at. Stored in the `events` table, in the Group's local time. |
 | **Notification** | id, recipient, source (Announcement/Event), channel, sent at, status |
 
 Groups are stored in the `groups` table (see [ARCHITECTURE.md](ARCHITECTURE.md)). `image` and `banner` are optional, so Groups without them use the default Group image.
@@ -361,7 +363,7 @@ Decide these before or while building the feature in brackets.
 7. **[Notifications]** Can Members choose a channel per Group, mute a Group, or get a digest instead of every post?
 8. ~~**[Members-only Content]** Can a Member hide themselves from the Members list?~~ No, not for now. Add a setting later if Members ask for one.
 9. ~~**[Members-only Content]** Should non-members see a teaser, e.g. "3 upcoming Events, join to see"?~~ No counts. They see the join prompt and locked, grayed-out placeholders of the cards instead.
-10. **[Events & Calendar]** Do Events need recurring schedules, RSVPs, or reminder Notifications before they start?
+10. ~~**[Events & Calendar]** Do Events need recurring schedules, RSVPs, or reminder Notifications before they start?~~ Not for the January release. Revisit after launch.
 11. ~~**[Next.js Migration]** Is there a custom domain to move?~~ No domain yet; the site uses its Vercel URL for now.
 12. **[Shopify Store]** Does the Shopify store already exist? Link out or show products on the site? Do Members get perks?
 13. **[Site Redesign]** Should signed-in Users get a different Home page?

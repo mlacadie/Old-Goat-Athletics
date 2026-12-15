@@ -136,15 +136,35 @@ export interface AnnouncementFeed {
 }
 
 /**
+ * One Event on a Group page: a workout, race, or social on a date. Dates and times are the Group's
+ * local time, as the Owner wrote them. Called `GroupEvent` so it isn't mistaken for a DOM `Event`.
+ */
+export interface GroupEvent {
+  id: string
+  title: string
+  /** `YYYY-MM-DD`. */
+  date: string
+  /** `HH:MM`, 24-hour. */
+  startTime: string
+  /** `HH:MM`, 24-hour, or null when the Owner didn't give one. */
+  endTime: string | null
+  location: string
+  /** Plain text, may be empty; line breaks are kept when it's shown. */
+  description: string
+  cancelled: boolean
+}
+
+/**
  * Everything on a Group page that only Members see. Loaded on the server by
  * `getMembersOnlyContent()`, which returns null for anyone else, so none of it reaches non-members.
- * Events join it when Events & Calendar is built.
  */
 export interface MembersOnlyContent {
   /** The Owner first (when they have an account row), then Members in the order they joined. */
   members: GroupMember[]
   /** The first page of the Group's Announcements; the page loads more as Members scroll. */
   announcements: AnnouncementFeed
+  /** Upcoming Events (from yesterday on, so every viewer's today is covered), soonest first. */
+  events: GroupEvent[]
   /** Pending requests and the invite link: for the Owner and Site Admins, on private Groups only. */
   requests?: PrivateGroupRequests
 }
