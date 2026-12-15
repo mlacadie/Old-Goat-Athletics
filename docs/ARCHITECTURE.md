@@ -89,7 +89,7 @@ Groups live in the **`groups`** table (see **Database**). Server code reads them
 | `image`, `banner` | Optional. Without them the Group card uses `/logos/OGTC_OGoatG_KC.svg` and the Group page a branded navy banner. |
 | `visibility` | `public` (default) or `private`. See **Private Groups**. |
 | `invite_token` | A private Group's invite link secret (unique); null for public Groups. Never leaves the server except to the Owner and Site Admins. |
-| `status` | `pending` (the default for new Groups), `approved`, or `rejected`. See **Group Approval**. |
+| `status` | `pending` (the default for new Groups), `approved`, or `rejected`. A CHECK constraint (migration `0010`) rejects any other value. See **Group Approval**. |
 | `owner_id` | Required: the Group Owner's Clerk user id. Not a foreign key to `users`, so a Group doesn't depend on its Owner's row existing (it can be missing locally, where the webhook can't reach). |
 | `created_at`, `updated_at` | The Groups page lists Groups oldest first. |
 

@@ -30,7 +30,7 @@ function noticeText(status: Props['status'], siteAdmin: boolean): { title: strin
         }
       : {
           title: 'Waiting for approval',
-          body: 'A Site Admin reviews every new Group before it’s listed on the Groups page. Until then, only you can see this page. You can keep editing it in the meantime.',
+          body: 'A Site Admin reviews every new Group before it’s listed on the Groups page. Until then, only you and Site Admins can see this page. You can keep editing it in the meantime.',
         }
   }
   return siteAdmin
@@ -40,7 +40,7 @@ function noticeText(status: Props['status'], siteAdmin: boolean): { title: strin
       }
     : {
         title: 'Not approved',
-        body: 'A Site Admin rejected this Group, so it isn’t listed on the Groups page and only you can see it.',
+        body: 'A Site Admin rejected this Group, so it isn’t listed on the Groups page and only you and Site Admins can see it.',
       }
 }
 

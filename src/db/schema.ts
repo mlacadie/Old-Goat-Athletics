@@ -1,4 +1,5 @@
-import { boolean, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { boolean, check, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 import type { GroupLink } from '../types/group'
 
 /**
@@ -58,7 +59,10 @@ export const groups = pgTable('groups', {
   status: text('status', { enum: ['pending', 'approved', 'rejected'] }).notNull().default('pending'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [
+  // The enum above is only checked in TypeScript; this stops the database storing any other status.
+  check('groups_status_check', sql`${table.status} in ('pending', 'approved', 'rejected')`),
+])
 
 /**
  * A Membership: a User who joined a Group, which makes them a Member. Each User joins a Group at
