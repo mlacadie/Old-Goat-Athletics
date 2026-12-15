@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 import Link from 'next/link'
+import { unstable_rethrow } from 'next/navigation'
 import {
   Alert,
   Box,
@@ -25,6 +26,7 @@ import { MAX_GROUP_LINKS } from '../../data/groups'
 import { SPORTS, isSport } from '../../data/sports'
 import { GROUP_LIMITS, fieldErrorProps, type GroupFormErrors, type GroupFormResult } from '../../lib/groupForm'
 import type { Group, KnownCity } from '../../types/group'
+import DeleteGroupSection from './DeleteGroupSection'
 import GroupLocationFields from './GroupLocationFields'
 import { sectionLabelSx } from './styles'
 
@@ -100,7 +102,9 @@ function VisibilityField({ group, error }: { group?: Group; error?: string }) {
 /**
  * The Add / Edit Group form. `group` fills it in for editing. `action` saves it on the server: it
  * redirects to the Group page on success, or returns a message for each field to fix.
- * `canSetVisibility` shows the public / private choice (to the Group Owner only).
+ * `canSetVisibility` shows the public / private choice (to the Group Owner only). `canDelete` adds
+ * the Delete this Group card under the form when editing. Saving and deleting share the page, so
+ * each button is disabled while the other is in flight.
  */
 export default function GroupForm({
   heading,
@@ -111,6 +115,7 @@ export default function GroupForm({
   knownCities,
   canSetVisibility,
   action,
+  canDelete = false,
 }: {
   heading: string
   intro: string
@@ -121,10 +126,12 @@ export default function GroupForm({
   knownCities: KnownCity[]
   canSetVisibility: boolean
   action: (formData: FormData) => Promise<GroupFormResult>
+  canDelete?: boolean
 }) {
   const [errors, setErrors] = useState<GroupFormErrors>({})
   const [linkRows, setLinkRows] = useState(() => initialLinkRows(group))
   const [isSaving, startTransition] = useTransition()
+  const [isDeleting, startDeleteTransition] = useTransition()
 
   const addLinkRow = () => {
     setLinkRows((rows) => [...rows, { id: Math.max(-1, ...rows.map((row) => row.id)) + 1, label: '', url: '' }])
@@ -143,7 +150,10 @@ export default function GroupForm({
       try {
         const result = await action(formData)
         setErrors(result?.errors ?? {})
-      } catch {
+      } catch (error) {
+        // A successful save ends in the action's redirect(), which rejects here. Let it through to
+        // Next's redirect handling instead of reporting it as a failure.
+        unstable_rethrow(error)
         setErrors({ form: 'Something went wrong saving your Group. Please try again.' })
       }
     })
@@ -288,7 +298,7 @@ export default function GroupForm({
               <Button
                 type="submit"
                 variant="contained"
-                disabled={isSaving}
+                disabled={isSaving || isDeleting}
                 sx={{ minHeight: 48 }}
               >
                 {isSaving ? 'Saving…' : submitLabel}
@@ -296,6 +306,14 @@ export default function GroupForm({
             </Stack>
           </Stack>
         </Paper>
+        {canDelete && group && (
+          <DeleteGroupSection
+            group={group}
+            saving={isSaving}
+            deleting={isDeleting}
+            startDeleteTransition={startDeleteTransition}
+          />
+        )}
       </Container>
     </Box>
   )

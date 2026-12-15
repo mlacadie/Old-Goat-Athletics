@@ -37,6 +37,7 @@ export default async function Page({ params }: Props) {
       knownCities={await listKnownCities()}
       canSetVisibility={canSetVisibility(role)}
       action={editGroup.bind(null, group.id)}
+      canDelete
     />
   )
 }
