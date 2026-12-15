@@ -51,7 +51,7 @@ This describes the site we are building toward, not only what exists today. Term
 
 | Term | Meaning |
 | --- | --- |
-| **Announcement** | A post from a Group to its Members (news, updates, reminders): a title and a message. The Group Owner (or a Site Admin) posts, edits, and deletes them from the Group page; Members see them all in **Latest Announcements**, newest first, in a scrolling list once there are more than 5. **(planned, Notifications)** Sent to Members as a Notification. |
+| **Announcement** | A post from a Group to its Members (news, updates, reminders): a title and a message. The Group Owner (or a Site Admin) posts, edits, and deletes them from the Group page; Members see them in **Latest Announcements**, newest first: 5 at first, then more as they scroll the list. Deleted 6 months after they're posted. **(planned, Notifications)** Sent to Members as a Notification. |
 | **Event** | Something with a date/time and usually a location (a workout, race, social). Sent to Members as a Notification. |
 | **Past Events** | **(planned, Past Events)** The list of Events a Group has already held, newest first, opened from the Group page. |
 | **Calendar** | The month view on a Group page, today outlined. Members step through months; non-members see this month locked. **(planned, Events & Calendar)** It marks days with Events and lists the upcoming ones. |

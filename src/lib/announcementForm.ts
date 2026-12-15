@@ -33,10 +33,10 @@ export function parseAnnouncementForm(
   const errors: AnnouncementFormErrors = {}
 
   if (!title) errors.title = 'Add a title.'
-  else if (title.length > ANNOUNCEMENT_LIMITS.title) errors.title = `Keep the title under ${ANNOUNCEMENT_LIMITS.title} characters.`
+  else if (title.length > ANNOUNCEMENT_LIMITS.title) errors.title = `Keep the title to ${ANNOUNCEMENT_LIMITS.title} characters or fewer.`
 
   if (!body) errors.body = 'Write a message.'
-  else if (body.length > ANNOUNCEMENT_LIMITS.body) errors.body = `Keep the message under ${ANNOUNCEMENT_LIMITS.body} characters.`
+  else if (body.length > ANNOUNCEMENT_LIMITS.body) errors.body = `Keep the message to ${ANNOUNCEMENT_LIMITS.body} characters or fewer.`
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, announcement: { title, body } }
 }

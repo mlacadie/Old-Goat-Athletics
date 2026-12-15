@@ -38,7 +38,13 @@ export default function MembersOnlySection({ groupId, groupName, role, canManage
         ) : (
           <NextUpCard />
         )}
-        <GroupAnnouncements groupId={groupId} list={content?.announcements ?? null} canManage={canManage} />
+        {/* Keyed on `locked` so joining starts it from the Announcements the page just loaded. */}
+        <GroupAnnouncements
+          key={locked ? 'locked' : 'open'}
+          groupId={groupId}
+          feed={content?.announcements ?? null}
+          canManage={canManage}
+        />
       </Stack>
       <Box sx={{ flex: { md: '1 1 340px' }, minWidth: 0 }}>
         <Stack spacing={3}>

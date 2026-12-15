@@ -228,7 +228,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Owner can edit or delete their Announcements.
 - Posting an Announcement triggers a Notification (once **Notifications** exists).
 
-- **Decided:** built from design **A** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-Main). **New Announcement** beside the Latest Announcements heading slides the form open above the list; Edit turns a card into the same form, and Delete asks first. Site Admins can post, edit, and delete too; Members can't (no co-admins for now). Every Announcement is on the page: up to 5 show in full, and past that the list scrolls inside its own box.
+- **Decided:** built from design **A** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-Main). **New Announcement** beside the Latest Announcements heading slides the form open above the list; Edit turns a card into the same form, and Delete asks first. Site Admins can post, edit, and delete too; Members can't (no co-admins for now). The page loads 5 Announcements, and past that the list scrolls inside its own box and loads 5 more each time it nears the end. Announcements are deleted 6 months after they're posted (hidden at once, removed by a daily job).
 
 **Done when:** an Owner can post, edit, and delete Announcements, and Members see them.
 

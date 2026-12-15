@@ -4,15 +4,17 @@ import { useState, useTransition, type FormEvent } from 'react'
 import { Alert, Box, Button, Collapse, Skeleton, Stack, TextField, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { editAnnouncement, postAnnouncement, removeAnnouncement } from '../../app/groups/announcementActions'
+import { ANNOUNCEMENT_LIFETIME_MONTHS, ANNOUNCEMENTS_PAGE_SIZE } from '../../data/announcements'
 import { ANNOUNCEMENT_LIMITS, type AnnouncementFormErrors, type AnnouncementFormResult } from '../../lib/announcementForm'
 import { colors } from '../../theme'
-import type { Announcement } from '../../types/group'
+import type { Announcement, AnnouncementFeed } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
 import LockedNote from './LockedNote'
 import { panelSx } from './styles'
+import { useAnnouncementFeed, type AnnouncementFeedState } from './useAnnouncementFeed'
 
 /** How many Announcements show in full before the list scrolls inside its own box. */
-const VISIBLE_ANNOUNCEMENTS = 5
+const VISIBLE_ANNOUNCEMENTS = ANNOUNCEMENTS_PAGE_SIZE
 
 /** A smaller `panelSx` card, for one Announcement or the empty state. */
 const cardSx = { ...panelSx, borderRadius: '14px', py: 2.25 } as const
@@ -105,7 +107,9 @@ function AnnouncementForm({
       {errors.form && <Alert severity="error">{errors.form}</Alert>}
       <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Typography sx={{ flex: '1 1 200px', color: 'text.secondary', fontSize: '0.85rem' }}>
-          {announcement ? 'Members will see it marked as edited.' : 'Members see it at the top of the list.'}
+          {announcement
+            ? 'Members will see it marked as edited.'
+            : `Members see it at the top of the list. It's removed after ${ANNOUNCEMENT_LIFETIME_MONTHS} months.`}
         </Typography>
         <Button onClick={onDone} disabled={isSaving} sx={{ minHeight: 44 }}>
           Cancel
@@ -118,18 +122,32 @@ function AnnouncementForm({
   )
 }
 
+/** Runs `save`, then, if it saved, `refresh`, so the list shows the change before the form closes. */
+function thenRefresh(
+  save: (formData: FormData) => Promise<AnnouncementFormResult>,
+  refresh: () => Promise<void>,
+): (formData: FormData) => Promise<AnnouncementFormResult> {
+  return async (formData) => {
+    const result = await save(formData)
+    if (Object.keys(result.errors).length === 0) await refresh()
+    return result
+  }
+}
+
 /**
  * One Announcement. The Owner and Site Admins (`canManage`) also get Edit, which turns the card into
- * the form, and Delete, which asks first.
+ * the form, and Delete, which asks first. Both `refresh` the list once saved.
  */
 function AnnouncementCard({
   groupId,
   announcement,
   canManage,
+  refresh,
 }: {
   groupId: string
   announcement: Announcement
   canManage: boolean
+  refresh: () => Promise<void>
 }) {
   const [editing, setEditing] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -142,7 +160,7 @@ function AnnouncementCard({
         <AnnouncementForm
           announcement={announcement}
           submitLabel="Save"
-          save={(formData) => editAnnouncement(groupId, announcement.id, formData)}
+          save={thenRefresh((formData) => editAnnouncement(groupId, announcement.id, formData), refresh)}
           onDone={() => setEditing(false)}
         />
       </li>
@@ -159,10 +177,12 @@ function AnnouncementCard({
     startTransition(async () => {
       try {
         await removeAnnouncement(groupId, announcement.id)
-        setConfirmOpen(false)
       } catch {
         setDeleteError('Couldn’t delete this Announcement. It may have been deleted already; refresh the page to check.')
+        return
       }
+      setConfirmOpen(false)
+      await refresh()
     })
   }
 
@@ -220,35 +240,51 @@ function AnnouncementCard({
   )
 }
 
+/** How close (in px) to the end of the scrolling list the next page starts loading. */
+const LOAD_AHEAD = 200
+
 /**
- * The Announcements, newest first. Up to `VISIBLE_ANNOUNCEMENTS` show in full; past that the list
- * scrolls inside a box about that tall, so the page stays short but every Announcement is a scroll
- * away. The box can take keyboard focus, so it scrolls with the arrow keys too.
+ * The Announcements loaded so far, newest first. Up to `VISIBLE_ANNOUNCEMENTS` show in full; when
+ * the Group has more, the list scrolls inside a box about that tall, and nearing its end loads the
+ * next page (Load older does the same, for keyboards and if scrolling can't). The box can take
+ * keyboard focus, so it scrolls with the arrow keys too.
  */
 function AnnouncementList({
   groupId,
-  announcements,
+  state,
   canManage,
 }: {
   groupId: string
-  announcements: Announcement[]
+  state: AnnouncementFeedState
   canManage: boolean
 }) {
+  const { feed, loadOlder, refresh, isLoadingOlder, loadFailed } = state
   const list = (
     <Stack component="ul" spacing={1.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {announcements.map((announcement) => (
-        <AnnouncementCard key={announcement.id} groupId={groupId} announcement={announcement} canManage={canManage} />
+      {feed.items.map((announcement) => (
+        <AnnouncementCard
+          key={announcement.id}
+          groupId={groupId}
+          announcement={announcement}
+          canManage={canManage}
+          refresh={refresh}
+        />
       ))}
     </Stack>
   )
-  if (announcements.length <= VISIBLE_ANNOUNCEMENTS) return list
+  if (feed.total <= VISIBLE_ANNOUNCEMENTS && feed.nextCursor === null) return list
 
   return (
     <>
       <Box
         role="region"
-        aria-label={`All ${announcements.length} Announcements`}
+        aria-label={`${feed.total} Announcements`}
+        aria-busy={isLoadingOlder}
         tabIndex={0}
+        onScroll={(scrolled) => {
+          const box = scrolled.currentTarget
+          if (box.scrollHeight - box.scrollTop - box.clientHeight < LOAD_AHEAD) loadOlder()
+        }}
         sx={{
           maxHeight: { xs: '34rem', md: '38rem' },
           overflowY: 'auto',
@@ -259,63 +295,109 @@ function AnnouncementList({
         }}
       >
         {list}
+        {feed.nextCursor !== null && (
+          <Stack spacing={1} sx={{ alignItems: 'center', py: 1.5 }}>
+            {loadFailed && <Alert severity="error">Couldn&rsquo;t load older Announcements.</Alert>}
+            <Button onClick={loadOlder} disabled={isLoadingOlder} sx={{ minHeight: 44 }}>
+              {isLoadingOlder ? 'Loading…' : loadFailed ? 'Try again' : 'Load older Announcements'}
+            </Button>
+          </Stack>
+        )}
       </Box>
       <Typography sx={{ color: 'text.secondary', fontSize: '0.85rem', textAlign: 'center' }}>
-        {announcements.length} Announcements. Scroll for older ones.
+        {feed.total} Announcements{feed.nextCursor === null ? '.' : '. Scroll for older ones.'}
       </Typography>
     </>
   )
 }
 
 /**
- * Latest Announcements on the Group page, newest first: every one the Group has posted, in a
- * scrolling list once there are more than a few. The Owner and Site Admins (`canManage`) also get
- * New Announcement, which slides the form open above the list, and Edit and Delete on each one.
- * Non-members (`list` is null) see grayed-out placeholders and a lock note.
+ * The Members' view under the heading: the New Announcement form when `composing` (the Owner and
+ * Site Admins), then the list, or its empty state. Holds the loaded Announcements.
+ */
+function AnnouncementFeedView({
+  groupId,
+  initialFeed,
+  canManage,
+  composing,
+  onComposed,
+}: {
+  groupId: string
+  initialFeed: AnnouncementFeed
+  canManage: boolean
+  composing: boolean
+  /** The form closed: posted or cancelled. */
+  onComposed: () => void
+}) {
+  const state = useAnnouncementFeed(groupId, initialFeed)
+
+  return (
+    <div>
+      {/*
+        Slides open under the heading, and away again on Cancel or Post. The gap under the form is
+        padding inside the Collapse, so it slides with the form instead of appearing all at once.
+        Unmounted when closed, so it opens empty.
+      */}
+      {canManage && (
+        <Collapse in={composing} unmountOnExit>
+          <Box sx={{ pb: 1.25 }}>
+            <AnnouncementForm
+              submitLabel="Post"
+              save={thenRefresh((formData) => postAnnouncement(groupId, formData), state.refresh)}
+              onDone={onComposed}
+            />
+          </Box>
+        </Collapse>
+      )}
+      <Stack spacing={1.25}>
+        {/* Stays while the form is open, so nothing below the form jumps as it slides. */}
+        {state.feed.items.length === 0 ? (
+          <Box sx={cardSx}>
+            <Typography sx={{ fontWeight: 700 }}>No Announcements yet</Typography>
+            <Typography sx={{ color: 'text.secondary', fontSize: '0.95rem', lineHeight: 1.6, mt: 0.5 }}>
+              {canManage
+                ? 'Post news, updates, and reminders for your Members here.'
+                : 'News, updates, and reminders from the Group show up here.'}
+            </Typography>
+          </Box>
+        ) : (
+          <AnnouncementList groupId={groupId} state={state} canManage={canManage} />
+        )}
+      </Stack>
+    </div>
+  )
+}
+
+/**
+ * Latest Announcements on the Group page, newest first, from the last 6 months. Members get the
+ * first few, then more as they scroll (see `useAnnouncementFeed`). The Owner and Site Admins
+ * (`canManage`) also get New Announcement, which slides the form open above the list, and Edit and
+ * Delete on each one. Non-members (`feed` is null) see grayed-out placeholders and a lock note.
  */
 export default function GroupAnnouncements({
   groupId,
-  list,
+  feed,
   canManage,
 }: {
   groupId: string
-  list: Announcement[] | null
+  feed: AnnouncementFeed | null
   canManage: boolean
 }) {
   const [composing, setComposing] = useState(false)
 
   return (
     <Stack component="section" aria-labelledby="announcements-heading" spacing={1.25}>
-      <div>
-        <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minHeight: 44 }}>
-          <Typography id="announcements-heading" component="h2" sx={{ m: 0, mr: 'auto', fontSize: '1.25rem', fontWeight: 700 }}>
-            Latest Announcements
-          </Typography>
-          {canManage && list && !composing && (
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setComposing(true)} sx={{ minHeight: 44 }}>
-              New Announcement
-            </Button>
-          )}
-        </Stack>
-        {/*
-          Slides open under the heading, and away again on Cancel or Post. The gap above the form is
-          padding inside the Collapse, so it slides with the form instead of appearing all at once.
-          Unmounted when closed, so it opens empty.
-        */}
-        {canManage && list && (
-          <Collapse in={composing} unmountOnExit>
-            <Box sx={{ pt: 1.25 }}>
-              <AnnouncementForm
-                submitLabel="Post"
-                save={(formData) => postAnnouncement(groupId, formData)}
-                onDone={() => setComposing(false)}
-              />
-            </Box>
-          </Collapse>
+      <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minHeight: 44 }}>
+        <Typography id="announcements-heading" component="h2" sx={{ m: 0, mr: 'auto', fontSize: '1.25rem', fontWeight: 700 }}>
+          Latest Announcements
+        </Typography>
+        {canManage && feed && !composing && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setComposing(true)} sx={{ minHeight: 44 }}>
+            New Announcement
+          </Button>
         )}
-      </div>
-
-      {list === null ? (
+      </Stack>
+      {feed === null ? (
         <>
           <Stack spacing={1.25} aria-hidden="true">
             <AnnouncementSkeleton titleWidth="55%" />
@@ -324,20 +406,13 @@ export default function GroupAnnouncements({
           <LockedNote>Announcements show here for Members</LockedNote>
         </>
       ) : (
-        <>
-          {/* Stays while the form is open, so nothing below the form jumps as it slides. */}
-          {list.length === 0 && (
-            <Box sx={cardSx}>
-              <Typography sx={{ fontWeight: 700 }}>No Announcements yet</Typography>
-              <Typography sx={{ color: 'text.secondary', fontSize: '0.95rem', lineHeight: 1.6, mt: 0.5 }}>
-                {canManage
-                  ? 'Post news, updates, and reminders for your Members here.'
-                  : 'News, updates, and reminders from the Group show up here.'}
-              </Typography>
-            </Box>
-          )}
-          {list.length > 0 && <AnnouncementList groupId={groupId} announcements={list} canManage={canManage} />}
-        </>
+        <AnnouncementFeedView
+          groupId={groupId}
+          initialFeed={feed}
+          canManage={canManage}
+          composing={composing}
+          onComposed={() => setComposing(false)}
+        />
       )}
     </Stack>
   )
