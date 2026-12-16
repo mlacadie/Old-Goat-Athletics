@@ -6,7 +6,15 @@ import { getGroup, getInviteToken } from '../../../lib/groups'
 import { hasRequested } from '../../../lib/joinRequests'
 import { getMembersOnlyContent } from '../../../lib/membersOnly'
 import { hasJoined } from '../../../lib/memberships'
-import { canEditGroup, canSeeGroup, getCurrentUserId, getGroupRole, isSiteAdmin, type GroupRole } from '../../../lib/viewer'
+import {
+  canEditGroup,
+  canManageAnnouncements,
+  canSeeGroup,
+  getCurrentUserId,
+  getGroupRole,
+  isSiteAdmin,
+  type GroupRole,
+} from '../../../lib/viewer'
 import type { Group, PrivateGroupAccess } from '../../../types/group'
 
 type Props = {
@@ -87,6 +95,7 @@ export default async function Page({ params, searchParams }: Props) {
       group={group}
       role={role}
       canEdit={canEditGroup(role, siteAdmin)}
+      canManageAnnouncements={canManageAnnouncements(role, siteAdmin)}
       siteAdmin={siteAdmin}
       membersOnly={membersOnly}
       access={access}

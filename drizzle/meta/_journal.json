@@ -78,6 +78,13 @@
       "when": 1797373789446,
       "tag": "0010_add_group_status_check",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797375812099,
+      "tag": "0011_create_announcements",
+      "breakpoints": true
     }
   ]
 }

@@ -114,14 +114,37 @@ export interface AdminGroup {
   status: GroupStatus
 }
 
+/** One Announcement on a Group page: a post from the Group to its Members. */
+export interface Announcement {
+  id: string
+  title: string
+  /** Plain text; line breaks are kept when it's shown. */
+  body: string
+  /** When it was posted, in US Eastern time, e.g. "Dec 14" (with the year when it isn't this year's). */
+  date: string
+  /** It was changed after it was posted. */
+  edited: boolean
+}
+
+/** A page of a Group's Announcements, newest first, and how to get the next one. */
+export interface AnnouncementFeed {
+  items: Announcement[]
+  /** Pass back to load the next (older) page; null when this page reaches the oldest one. */
+  nextCursor: string | null
+  /** How many Announcements the Group has in all (from the last 6 months; older ones are deleted). */
+  total: number
+}
+
 /**
  * Everything on a Group page that only Members see. Loaded on the server by
  * `getMembersOnlyContent()`, which returns null for anyone else, so none of it reaches non-members.
- * Announcements and Events join it when those features are built.
+ * Events join it when Events & Calendar is built.
  */
 export interface MembersOnlyContent {
   /** The Owner first (when they have an account row), then Members in the order they joined. */
   members: GroupMember[]
+  /** The first page of the Group's Announcements; the page loads more as Members scroll. */
+  announcements: AnnouncementFeed
   /** Pending requests and the invite link: for the Owner and Site Admins, on private Groups only. */
   requests?: PrivateGroupRequests
 }

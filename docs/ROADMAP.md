@@ -25,7 +25,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
 | #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Done |
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
-| #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Planned |
+| #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Done |
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Planned |
 | #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Planned |
 | #8 | **Notifications** | Members get email/text for new Announcements and Events | Announcements or Events | Planned |
@@ -228,6 +228,8 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Owner can edit or delete their Announcements.
 - Posting an Announcement triggers a Notification (once **Notifications** exists).
 
+- **Decided:** built from design **A** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-Main). **New Announcement** beside the Latest Announcements heading slides the form open above the list; Edit turns a card into the same form, and Delete asks first. Site Admins can post, edit, and delete too; Members can't (no co-admins for now). The page loads 5 Announcements, and past that the list scrolls inside its own box and loads 5 more each time it nears the end. Announcements are deleted 6 months after they're posted (hidden at once, removed by a daily job).
+
 **Done when:** an Owner can post, edit, and delete Announcements, and Members see them.
 
 ## 7. Events & Calendar
@@ -323,7 +325,7 @@ Notification ──> User (recipient), Announcement | Event (source)
 | **Group** | id (slug), name, sport, city, state, country, description, tags, visibility (public / private), invite token (private Groups only), links (up to 3, each label + URL), image (optional), banner (optional), owner (User, required), created at |
 | **Join request** | user, group, requested at. Stored in the `join_requests` table: at most one pending per User and Group. Approving makes a Membership; declining deletes it. |
 | **Membership** | user, group, joined at. Stored in the `memberships` table. The Owner has no Membership (ownership is `Group.owner`); a role column (e.g. co-admins) may come later. |
-| **Announcement** | id, group, author, title, body, created/updated at |
+| **Announcement** | id, group, author, title, body, created at, edited at. Stored in the `announcements` table. |
 | **Event** | id, group, author, title, description, location, starts at, ends at, cancelled |
 | **Notification** | id, recipient, source (Announcement/Event), channel, sent at, status |
 
@@ -351,7 +353,7 @@ From **Accounts** onward we also need:
 Decide these before or while building the feature in brackets.
 
 1. ~~**[Joining]** Can anyone join instantly, or does the Group Owner approve requests?~~ Instantly. Owner approval can be added later if Groups need it.
-2. **[Announcements / Events]** Can only the Owner post, or can they promote Members to co-admins?
+2. ~~**[Announcements / Events]** Can only the Owner post, or can they promote Members to co-admins?~~ Only the Owner (and Site Admins) for now. Co-admins can come later, as a role on Membership.
 3. ~~**[Add a Group]** Do new Groups appear immediately, or does a Site Admin approve them first?~~ Immediately for now. Site Admin approval is required before launch (**Group Approval**), which also handles duplicates and spam.
 4. ~~**[Add a Group]** The Groups already in `clubs.json` have no Owner. Are they claimed by someone, owned by a Site Admin, or left read-only?~~ They are test placeholders owned by `"site-admin"`. No claiming flow is needed.
 5. **[Accounts]** What happens to a Group if its Owner leaves or deletes their account? Can ownership transfer?
