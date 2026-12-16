@@ -2,6 +2,7 @@ import 'server-only'
 import { invitePath } from '../data/groups'
 import type { AnnouncementFeed, Group, MembersOnlyContent, PrivateGroupRequests } from '../types/group'
 import { listAnnouncements } from './announcements'
+import { listUpcomingEvents } from './events'
 import { getGroup, getInviteToken } from './groups'
 import { listPendingRequests } from './joinRequests'
 import { hasJoined, listGroupMembers } from './memberships'
@@ -38,8 +39,8 @@ async function getPrivateGroupRequests(
  * The one place members-only content for a Group page is loaded. Returns null unless the viewer is
  * a Member, the Owner, or a Site Admin (`siteAdmin`), so non-members never get it in the page,
  * however they ask for it. Includes the first page of the Group's Announcements (more come from
- * `loadAnnouncements`). On private Groups, the Owner and Site Admins also get pending Requests to
- * join and the invite link.
+ * `loadAnnouncements`) and its upcoming Events. On private Groups, the Owner and Site Admins also
+ * get pending Requests to join and the invite link.
  */
 export async function getMembersOnlyContent(
   group: Pick<Group, 'id' | 'ownerId' | 'visibility' | 'status'>,
@@ -50,12 +51,13 @@ export async function getMembersOnlyContent(
   if (!userId || !canSeeMembersOnly(role, siteAdmin)) return null
   // Owners who added their Group before `addGroup` made their row get one here, so they're listed.
   if (role === 'owner') await ensureUser(userId)
-  const [members, announcements, requests] = await Promise.all([
+  const [members, announcements, events, requests] = await Promise.all([
     listGroupMembers(group, userId, siteAdmin),
     listAnnouncements(group.id),
+    listUpcomingEvents(group.id),
     getPrivateGroupRequests(group, role, siteAdmin),
   ])
-  return { members, announcements, ...(requests && { requests }) }
+  return { members, announcements, events, ...(requests && { requests }) }
 }
 
 /**

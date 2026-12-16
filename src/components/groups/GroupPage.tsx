@@ -1,7 +1,7 @@
 import { Box, Chip, Container, Stack, Typography } from '@mui/material'
 import { colors } from '../../theme'
 import type { Group, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
-import type { DateKey } from '../../lib/calendar'
+import type { DateKey, TimeOfDay } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
 import ApprovalNotice from './ApprovalNotice'
 import GroupHero from './GroupHero'
@@ -18,13 +18,17 @@ interface Props {
   canEdit: boolean
   /** The viewer is the Owner or a Site Admin, so can post, edit, and delete Announcements. */
   canManageAnnouncements: boolean
+  /** The viewer is the Owner or a Site Admin, so can add, edit, cancel, and delete Events. */
+  canManageEvents: boolean
   /** Site Admins can approve or reject a Group waiting for approval right from its page. */
   siteAdmin: boolean
   /** Null unless the viewer is a Member, the Owner, or a Site Admin. */
   membersOnly: MembersOnlyContent | null
   /** Set on private Groups only: how a viewer who isn't a Member can get in. */
   access?: PrivateGroupAccess
+  /** Today and the time of day on the server, in US Eastern time. */
   today: DateKey
+  nowTime: TimeOfDay
 }
 
 /**
@@ -33,7 +37,18 @@ interface Props {
  * While the Group waits for approval (or was rejected), its Owner and Site Admins, the only people
  * who can see it, get a notice under the hero.
  */
-export default function GroupPage({ group, role, canEdit, canManageAnnouncements, siteAdmin, membersOnly, access, today }: Props) {
+export default function GroupPage({
+  group,
+  role,
+  canEdit,
+  canManageAnnouncements,
+  canManageEvents,
+  siteAdmin,
+  membersOnly,
+  access,
+  today,
+  nowTime,
+}: Props) {
   const links = group.links ?? []
 
   return (
@@ -77,9 +92,11 @@ export default function GroupPage({ group, role, canEdit, canManageAnnouncements
                 groupId={group.id}
                 groupName={group.name}
                 role={role}
-                canManage={canManageAnnouncements}
+                canManageAnnouncements={canManageAnnouncements}
+                canManageEvents={canManageEvents}
                 content={membersOnly}
                 today={today}
+                nowTime={nowTime}
               />
             )}
           </Container>

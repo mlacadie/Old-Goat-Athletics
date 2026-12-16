@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, date, index, jsonb, pgTable, primaryKey, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { GroupLink } from '../types/group'
 
 /**
@@ -137,5 +137,40 @@ export const announcements = pgTable(
   (table) => [
     // A Group's Announcements, newest first.
     index('announcements_group_id_created_at_idx').on(table.groupId, table.createdAt.desc()),
+  ],
+)
+
+/**
+ * An Event: something a Group has on a date (a workout, race, or social). Posted by the Group Owner
+ * or a Site Admin from the Group page; Members see upcoming ones in Next up and on the Calendar.
+ * Dates and times are the Group's own local time, stored as written, with no time zone. Rows go
+ * away with their Group.
+ */
+export const events = pgTable(
+  'events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    /** The Clerk user id of whoever posted it. Not a foreign key, like `announcements.authorId`. */
+    authorId: text('author_id').notNull(),
+    title: text('title').notNull(),
+    /** The day it happens, `YYYY-MM-DD`. */
+    date: date('date').notNull(),
+    startTime: time('start_time').notNull(),
+    /** Optional; when set, later than `startTime` on the same day. */
+    endTime: time('end_time'),
+    location: text('location').notNull(),
+    /** Plain text, may be empty. Line breaks are kept when it's shown. */
+    description: text('description').notNull().default(''),
+    /** Cancelled Events stay listed, marked cancelled, until the Owner deletes them. */
+    cancelled: boolean('cancelled').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // A Group's Events in date order.
+    index('events_group_id_date_idx').on(table.groupId, table.date),
   ],
 )

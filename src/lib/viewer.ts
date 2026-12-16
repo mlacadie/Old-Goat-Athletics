@@ -78,3 +78,8 @@ export function canManageRequests(role: GroupRole, siteAdmin: boolean): boolean 
 export function canManageAnnouncements(role: GroupRole, siteAdmin: boolean): boolean {
   return canEditGroup(role, siteAdmin)
 }
+
+/** The Owner posts, edits, cancels, and deletes their Group's Events; Site Admins can on any Group. */
+export function canManageEvents(role: GroupRole, siteAdmin: boolean): boolean {
+  return canEditGroup(role, siteAdmin)
+}

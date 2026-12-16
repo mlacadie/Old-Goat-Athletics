@@ -1,30 +1,18 @@
 'use server'
 
-import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { groupPath } from '../../data/groups'
 import { parseAnnouncementForm, type AnnouncementFormResult } from '../../lib/announcementForm'
 import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from '../../lib/announcements'
-import { getGroup } from '../../lib/groups'
+import { getGroupManagerId } from '../../lib/groupManager'
 import { assertText, isUuid } from '../../lib/ids'
 import { loadAnnouncements } from '../../lib/membersOnly'
-import { canManageAnnouncements, getGroupRole, isSiteAdmin } from '../../lib/viewer'
+import { canManageAnnouncements } from '../../lib/viewer'
 import type { AnnouncementFeed } from '../../types/group'
 
-const NOT_ALLOWED = 'Only the Group Owner or a Site Admin can post Announcements.'
-
-
-/**
- * The signed-in User's id when they own the Group or are a Site Admin, so may manage its
- * Announcements; otherwise the reason they can't.
- */
-async function getManagerId(groupId: string): Promise<{ userId: string } | { error: string }> {
-  const [{ userId }, siteAdmin, group] = await Promise.all([auth(), isSiteAdmin(), getGroup(groupId)])
-  if (!userId) return { error: 'Sign in to post Announcements.' }
-  if (!group) return { error: 'Group not found.' }
-  // Only ownership matters here, so there's no need to look up a Membership.
-  if (!canManageAnnouncements(getGroupRole(group, userId, false), siteAdmin)) return { error: NOT_ALLOWED }
-  return { userId }
+/** The signed-in User's id when they may manage the Group's Announcements, otherwise why not. */
+function getManagerId(groupId: string) {
+  return getGroupManagerId(groupId, canManageAnnouncements, 'Announcements')
 }
 
 /** Owner or Site Admin: posts an Announcement to the Group, then refreshes its Group page. */

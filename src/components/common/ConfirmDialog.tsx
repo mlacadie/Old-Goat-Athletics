@@ -8,6 +8,8 @@ interface Props {
   title: string
   /** What will happen, in a sentence or two. */
   children: ReactNode
+  /** The button that closes without doing anything. "Cancel" unless that could be mistaken for the action (e.g. cancelling an Event). */
+  dismissLabel?: string
   /** The confirm button's label, e.g. "Delete Group". */
   confirmLabel: string
   /** The action is saving: both buttons are disabled and the dialog can't be closed. */
@@ -19,7 +21,17 @@ interface Props {
 }
 
 /** Asks before something that can't be undone with one click, like deleting a Group or removing a Member. */
-export default function ConfirmDialog({ open, title, children, confirmLabel, pending, error, onConfirm, onClose }: Props) {
+export default function ConfirmDialog({
+  open,
+  title,
+  children,
+  dismissLabel = 'Cancel',
+  confirmLabel,
+  pending,
+  error,
+  onConfirm,
+  onClose,
+}: Props) {
   const close = () => {
     if (!pending) onClose()
   }
@@ -37,7 +49,7 @@ export default function ConfirmDialog({ open, title, children, confirmLabel, pen
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button onClick={close} disabled={pending} sx={{ minHeight: 44 }}>
-          Cancel
+          {dismissLabel}
         </Button>
         <Button onClick={onConfirm} disabled={pending} variant="contained" color="error" sx={{ minHeight: 44 }}>
           {confirmLabel}

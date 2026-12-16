@@ -11,7 +11,7 @@ This describes the site we are building toward, not only what exists today. Term
 | **Visitor** | Anyone browsing the site who is not signed in. Can see public pages, the Groups directory, and each Group's public info. |
 | **User** | Someone with an account who is signed in. Every User is also able to do everything a Visitor can. |
 | **Member** | A User who has joined a specific Group. Membership is per Group: one User can be a Member of many Groups. The Group Owner is a Member of their own Group by owning it. Members see a **Member** badge on the Group card and Group page. Stored in the `memberships` table. |
-| **Group Owner** | The User who owns a Group, usually the one who added it. Every Group has exactly one (the `ownerId` field). Sees a **Your Group** badge on their Group card and Group page, edits the Group's info and links with **Edit Group**, deletes the Group from its Edit Group page, chooses whether it is a Public or Private Group, approves or declines its Requests to join, posts, edits, and deletes its Announcements, and **(planned)** manages its Events. A Site Admin can also edit the Group, but never becomes its Owner. |
+| **Group Owner** | The User who owns a Group, usually the one who added it. Every Group has exactly one (the `ownerId` field). Sees a **Your Group** badge on their Group card and Group page, edits the Group's info and links with **Edit Group**, deletes the Group from its Edit Group page, chooses whether it is a Public or Private Group, approves or declines its Requests to join, posts, edits, and deletes its Announcements, and adds, edits, cancels, and deletes its Events. A Site Admin can also edit the Group, but never becomes its Owner. |
 | **Site Admin** | Old Goat Athletics staff with the `admin` role in Clerk. Approves or rejects new Groups, can edit or delete any Group, remove its Members, manage any private Group's Requests to join and invite link, and see every Group's members-only content without joining, from the Group pages or the **Admin page**. Not a Member of a Group unless they join it. Never sees Users' emails on the site. |
 | **Admin page** | `/admin`, for Site Admins only: Groups **waiting for approval** (oldest first, with **Approve** and **Reject**), then every Group, newest first, with **View**, **Edit**, and **Delete**. Linked as **Admin** in a Site Admin's avatar menu. |
 
@@ -52,10 +52,10 @@ This describes the site we are building toward, not only what exists today. Term
 | Term | Meaning |
 | --- | --- |
 | **Announcement** | A post from a Group to its Members (news, updates, reminders): a title and a message. The Group Owner (or a Site Admin) posts, edits, and deletes them from the Group page; Members see them in **Latest Announcements**, newest first: 5 at first, then more as they scroll the list. Deleted 6 months after they're posted. **(planned, Notifications)** Sent to Members as a Notification. |
-| **Event** | Something with a date/time and usually a location (a workout, race, social). Sent to Members as a Notification. |
+| **Event** | Something a Group has on a date (a workout, race, social): a title, date, start time (optional end time), location, and details, in the Group's local time. The Group Owner (or a Site Admin) adds, edits, cancels, and deletes them from the Group page. A cancelled Event stays listed, marked cancelled, until it's deleted. Members see upcoming ones in **Next up** and on the **Calendar**. **(planned, Notifications)** Sent to Members as a Notification. |
 | **Past Events** | **(planned, Past Events)** The list of Events a Group has already held, newest first, opened from the Group page. |
-| **Calendar** | The month view on a Group page, today outlined. Members step through months; non-members see this month locked. **(planned, Events & Calendar)** It marks days with Events and lists the upcoming ones. |
-| **Next up** | The navy card at the top of the members-only area. **(planned, Events & Calendar)** Shows the next Event; until then it says there are none yet. |
+| **Calendar** | The month view on a Group page, today outlined. Members step through months; non-members see this month locked. Days with upcoming Events get a dot, and the month's upcoming Events are listed under it; picking one shows it in **Next up**. |
+| **Next up** | The navy card at the top of the members-only area. Shows the Group's next Event that isn't cancelled, or the one picked on the **Calendar**; says there are none when there are no upcoming Events. |
 
 ## Accounts
 

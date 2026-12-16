@@ -52,3 +52,100 @@ export function formatMonth(date: Date): string {
 export function todayKey(): DateKey {
   return toDateKey(new Date())
 }
+
+const MONTH_ABBREVIATIONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const WEEKDAY_ABBREVIATIONS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** The `Date` (local midnight) for a `YYYY-MM-DD` key. */
+function dateFromKey(dateKey: DateKey): Date {
+  const [year, month, day] = dateKey.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+/** Whether `value` is a real calendar day written `YYYY-MM-DD` (so "2026-02-30" isn't). */
+export function isDateKey(value: string): value is DateKey {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  return toDateKey(dateFromKey(value)) === value
+}
+
+/** The parts of a day for a date badge: "DEC" and "17". */
+export function dateBadge(dateKey: DateKey): { month: string; day: string } {
+  const date = dateFromKey(dateKey)
+  return { month: MONTH_ABBREVIATIONS[date.getMonth()].toUpperCase(), day: String(date.getDate()) }
+}
+
+/** "Thu, Dec 17". Spelled out by hand so the server and the browser always agree. */
+export function formatDay(dateKey: DateKey): string {
+  const date = dateFromKey(dateKey)
+  return `${WEEKDAY_ABBREVIATIONS[date.getDay()]}, ${MONTH_ABBREVIATIONS[date.getMonth()]} ${date.getDate()}`
+}
+
+/** "Thu 17": a day in a list of one month's Events. */
+export function formatShortDay(dateKey: DateKey): string {
+  const date = dateFromKey(dateKey)
+  return `${WEEKDAY_ABBREVIATIONS[date.getDay()]} ${date.getDate()}`
+}
+
+/** "December 17": a day's name for screen readers. */
+export function formatLongDay(dateKey: DateKey): string {
+  const date = dateFromKey(dateKey)
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}`
+}
+
+/** A time of day written `HH:MM` (24-hour), e.g. "18:30", as an Event's start or end time. */
+export type TimeOfDay = string
+
+/** Whether `value` is a time of day written `HH:MM`, 00:00 to 23:59. */
+export function isTimeOfDay(value: string): value is TimeOfDay {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+/** "6:30 PM" for "18:30". */
+export function formatTime(time: TimeOfDay): string {
+  const [hours, minutes] = time.split(':').map(Number)
+  const suffix = hours < 12 ? 'AM' : 'PM'
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`
+}
+
+/** "6:30 PM", or "6:30 to 8:00 PM" with an end time ("11:00 AM to 1:00 PM" across noon). */
+export function formatTimeRange(start: TimeOfDay, end: TimeOfDay | null): string {
+  if (!end) return formatTime(start)
+  const [startText, startSuffix] = formatTime(start).split(' ')
+  const endText = formatTime(end)
+  return endText.endsWith(startSuffix) ? `${startText} to ${endText}` : `${formatTime(start)} to ${endText}`
+}
+
+/** The month of `dateKey` as a number of months after the month of `today` (negative before it). */
+export function monthOffset(today: DateKey, dateKey: DateKey): number {
+  const [todayYear, todayMonth] = today.split('-').map(Number)
+  const [year, month] = dateKey.split('-').map(Number)
+  return (year - todayYear) * 12 + (month - todayMonth)
+}
+
+/** The time of day now (`HH:MM`) where this code runs: the viewer's own time in the browser. */
+export function nowTimeKey(): TimeOfDay {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
+/** How long an Event without an end time counts as still going, after it starts. */
+const DEFAULT_EVENT_MINUTES = 60
+
+function toMinutes(time: TimeOfDay): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+/**
+ * Whether an Event has finished by `now` on `today`: an earlier day, or earlier today and past its
+ * end time (or an hour after it started, when it has no end time).
+ */
+export function eventIsOver(
+  event: { date: DateKey; startTime: TimeOfDay; endTime: TimeOfDay | null },
+  today: DateKey,
+  now: TimeOfDay,
+): boolean {
+  if (event.date !== today) return event.date < today
+  const ends = event.endTime ? toMinutes(event.endTime) : toMinutes(event.startTime) + DEFAULT_EVENT_MINUTES
+  return ends <= toMinutes(now)
+}
