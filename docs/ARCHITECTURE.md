@@ -38,7 +38,7 @@ Each route is a folder under [src/app/](../src/app/). Every page is wrapped by [
 ## Server vs. client components
 
 - Files starting with `'use client'` run in the browser too. Anything with state, effects, event handlers, or `component={Link}` needs it.
-- Files without it are server components (the `page.tsx` files, `layout.tsx`, and simple Sections like Mission, Merch, Socials).
+- Files without it are server components (the `page.tsx` files, `layout.tsx`, and simple Sections like Merch, Socials).
 - [ThemeRegistry.tsx](../src/components/layout/ThemeRegistry.tsx) provides the MUI theme and CSS baseline to the whole app.
 
 ## Navigation
@@ -57,7 +57,7 @@ src/
     account/    Sign in, sign up, and profile page components
     admin/      Admin page components (GroupApprovalButtons is also used on the Group page)
     common/     Components shared by several pages (ConfirmDialog)
-    home/       Home page Sections: Hero, Mission, IAmNow, Merch, Community, Socials
+    home/       Home page Sections: Hero, IAmNow, Merch, Community, Socials
     groups/     Groups page and Group page components
     contact/    Contact page components
     icons/      Custom icons not in MUI

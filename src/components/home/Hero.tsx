@@ -113,8 +113,8 @@ export default function Hero() {
 
       <Box
         component="a"
-        href="#mission"
-        aria-label="Scroll to mission"
+        href="#i-now"
+        aria-label="Scroll to next section"
         sx={{
           position: 'absolute',
           bottom: 28,
