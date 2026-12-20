@@ -10,6 +10,7 @@ import GroupLinks from './GroupLinks'
 import { GroupJoinRequestProvider } from './JoinRequestButton'
 import MembersOnlySection from './MembersOnlySection'
 import PrivateGroupLock from './PrivateGroupLock'
+import { bodyTextColor, hairline } from './styles'
 
 interface Props {
   group: Group
@@ -58,33 +59,40 @@ export default function GroupPage({
         {group.status !== 'approved' && (
           <ApprovalNotice groupId={group.id} groupName={group.name} status={group.status} siteAdmin={siteAdmin} />
         )}
-        <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: colors.bone }}>
-          <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-            <Stack
-              direction={{ xs: 'column', md: 'row' }}
-              spacing={{ xs: 4, md: 6 }}
-              sx={{ alignItems: 'flex-start', pb: { xs: 4, md: 5 }, borderBottom: `1px solid ${colors.grayLight}` }}
-            >
-              <Stack spacing={2.5} sx={{ flex: { md: '2 1 520px' }, minWidth: 0 }}>
-                {group.tags.length > 0 && (
-                  <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', listStyle: 'none', m: 0, p: 0 }}>
-                    {group.tags.map((tag) => (
-                      <li key={tag}>
-                        <Chip
-                          label={tag}
-                          size="small"
-                          sx={{ bgcolor: 'rgba(0,50,100,0.1)', color: colors.navy, fontWeight: 600 }}
-                        />
-                      </li>
-                    ))}
-                  </Stack>
-                )}
-                <Typography sx={{ fontSize: { xs: '1rem', md: '1.08rem' }, lineHeight: 1.7, color: '#2b3442' }}>
-                  {group.description}
-                </Typography>
-              </Stack>
-              {links.length > 0 && <GroupLinks links={links} />}
+        <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: '#fff', borderBottom: hairline }}>
+          <Container
+            maxWidth="lg"
+            sx={{
+              py: { xs: 4, md: 5 },
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 2fr) minmax(0, 1fr)' },
+              gap: { xs: 4, md: 8 },
+              alignItems: 'start',
+            }}
+          >
+            <Stack spacing={2} sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontSize: { xs: '1rem', md: '1.125rem' }, lineHeight: 1.7, color: bodyTextColor }}>
+                {group.description}
+              </Typography>
+              {group.tags.length > 0 && (
+                <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', listStyle: 'none', m: 0, p: 0 }}>
+                  {group.tags.map((tag) => (
+                    <li key={tag}>
+                      <Chip
+                        label={tag}
+                        size="small"
+                        sx={{ bgcolor: 'rgba(0,50,100,0.1)', color: colors.navy, fontWeight: 600 }}
+                      />
+                    </li>
+                  ))}
+                </Stack>
+              )}
             </Stack>
+            {links.length > 0 && <GroupLinks links={links} />}
+          </Container>
+        </Box>
+        <Box sx={{ bgcolor: colors.bone }}>
+          <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 6 }, pb: { xs: 8, md: 12 } }}>
             {access && membersOnly === null ? (
               <PrivateGroupLock groupId={group.id} groupName={group.name} signedIn={role !== 'visitor'} access={access} />
             ) : (

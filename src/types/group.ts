@@ -122,6 +122,8 @@ export interface Announcement {
   body: string
   /** When it was posted, in US Eastern time, e.g. "Dec 14" (with the year when it isn't this year's). */
   date: string
+  /** Posted in the last 24 hours, so the Group page marks it New. Worked out on the server when loaded. */
+  isNew: boolean
   /** It was changed after it was posted. */
   edited: boolean
 }

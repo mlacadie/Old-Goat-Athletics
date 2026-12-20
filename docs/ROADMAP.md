@@ -241,7 +241,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Owner can edit or cancel Events.
 - Creating, changing, or cancelling an Event triggers a Notification (once **Notifications** exists).
 
-- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** under the Calendar and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. The Group page shows upcoming Events only; past ones wait for **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
+- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** beside the next two weeks (and in the Calendar dialog) and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. The Group page shows upcoming Events only; past ones wait for **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
 
 **Done when:** an Owner can manage Events, and Members see upcoming Events on the Group page.
 
@@ -290,7 +290,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - "Add your Group" on the Groups page, which asks Visitors to sign in first
 - The Groups page layout from design A is built (see [ARCHITECTURE.md](ARCHITECTURE.md)); its View Group, Join, and Add your Group buttons get wired up by **Group Pages**, **Joining**, and **Add a Group**
 - Design directions to choose from (photo cards, directory list, badge cards, plus the Group page banner): [Groups Page Designs](https://claude.ai/artifact/V31KU4Zmjb31sPajZsLQ6d)
-- Group page: design **G** is chosen (Next up + Calendar for Members, Group links, Owner toolbar strip). **Group Pages** built its public parts; the members-only and Owner parts are built with the features they depend on
+- Group page: design **C1** is chosen and built, replacing design G: a navy hero with the Group banner on its right half (full-width navy without one), the About row with tag chips and Group links as a short list, then for Members the **next two weeks** above a ticket-shaped **Next up**, Announcements in one panel, and the Members list in two columns; the month **Calendar** opens in a dialog. Non-members get one join prompt in place of the members-only area. Still open: the Owner toolbar strip, and a pass over the Owner and Visitor views
 - Group page: clear split between public info and members-only content; placement of Join / Leave and the sign in / join prompt
 - Owner-only controls (edit Group, post Announcement, add Event) that don't clutter the Member view
 

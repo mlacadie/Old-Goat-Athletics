@@ -18,8 +18,7 @@ import {
   type DateKey,
 } from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
-import LockedNote from './LockedNote'
-import { panelHeadingSx, panelSx } from './styles'
+import { panelButtonSx } from './styles'
 import { useGroupEvents } from './useGroupEvents'
 
 const WEEKDAYS = [
@@ -212,13 +211,13 @@ function EventRow({
 }
 
 /**
- * The month Calendar on the Group page, today outlined. Members can step through months; days with
- * upcoming Events get a dot (gold, or gray when every Event that day is cancelled), and the month's
- * upcoming Events are listed under the grid. Picking a day or an Event shows it in Next up. The Owner
- * and Site Admins also get Add an Event. For non-members it is locked to this month with a note that
- * Events show here for Members.
+ * The month Calendar, in the dialog the Group page's Open <Month> opens (see `TwoWeekStrip`), today
+ * outlined. Members can step through months; days with upcoming Events get a dot (gold, or gray when
+ * every Event that day is cancelled), and the month's upcoming Events are listed under the grid.
+ * Picking a day or an Event shows it in Next up and calls `onDone`, which closes the dialog. The
+ * Owner and Site Admins also get Add an Event.
  */
-export default function GroupCalendar({ locked }: { locked: boolean }) {
+export default function GroupCalendar({ onDone }: { onDone: () => void }) {
   const { today, upcoming, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
   const [offset, setOffset] = useState(0)
   const headingId = useId()
@@ -228,17 +227,21 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
   const byDay = new Map<DateKey, GroupEvent[]>()
   for (const event of upcoming) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
   const monthEvents = upcoming.filter((event) => monthOffset(today, event.date) === offset)
+  const pickAndClose = (eventId: string) => {
+    pick(eventId)
+    onDone()
+  }
 
   return (
-    <Stack component="section" aria-labelledby={headingId} spacing={1.5} sx={panelSx}>
+    <Stack component="section" aria-labelledby={headingId} spacing={1.5}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Typography id={headingId} component="h2" aria-live="polite" sx={{ ...panelHeadingSx, flexGrow: 1 }}>
+        <Typography id={headingId} component="h2" aria-live="polite" sx={{ m: 0, flexGrow: 1, fontSize: '1.1rem', fontWeight: 500, color: colors.navyDarker }}>
           {formatMonth(start)}
         </Typography>
-        <IconButton aria-label="Previous month" disabled={locked} onClick={() => setOffset((value) => value - 1)} sx={navButtonSx}>
+        <IconButton aria-label="Previous month" onClick={() => setOffset((value) => value - 1)} sx={navButtonSx}>
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
-        <IconButton aria-label="Next month" disabled={locked} onClick={() => setOffset((value) => value + 1)} sx={navButtonSx}>
+        <IconButton aria-label="Next month" onClick={() => setOffset((value) => value + 1)} sx={navButtonSx}>
           <ChevronRightIcon fontSize="small" />
         </IconButton>
       </Stack>
@@ -254,7 +257,6 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
           borderSpacing: '4px',
           mx: '-4px',
           textAlign: 'center',
-          opacity: locked ? 0.55 : 1,
         }}
       >
         <thead>
@@ -283,7 +285,7 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
                   dayEvents={cell.dateKey === null ? undefined : byDay.get(cell.dateKey)}
                   selected={shown !== undefined && shown.date === cell.dateKey}
                   pressed={pickedId !== undefined && shown?.date === cell.dateKey}
-                  onPick={(event) => pick(event.id)}
+                  onPick={(event) => pickAndClose(event.id)}
                 />
               ))}
             </tr>
@@ -292,11 +294,10 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
       </Box>
 
       <Divider />
-      {locked && <LockedNote>Events show here for Members</LockedNote>}
-      {!locked && monthEvents.length === 0 && (
+      {monthEvents.length === 0 && (
         <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>No upcoming Events this month</Typography>
       )}
-      {!locked && monthEvents.length > 0 && (
+      {monthEvents.length > 0 && (
         <Stack component="ul" aria-label={`Upcoming Events in ${formatMonth(start)}`} sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {monthEvents.map((event) => (
             <EventRow
@@ -304,13 +305,21 @@ export default function GroupCalendar({ locked }: { locked: boolean }) {
               event={event}
               selected={event === shown}
               pressed={event.id === pickedId}
-              onPick={() => pick(event.id)}
+              onPick={() => pickAndClose(event.id)}
             />
           ))}
         </Stack>
       )}
-      {!locked && canManage && (
-        <Button variant="outlined" startIcon={<AddIcon />} onClick={() => openEditor()} sx={{ minHeight: 44 }}>
+      {canManage && (
+        <Button
+          variant="outlined"
+          startIcon={<AddIcon />}
+          onClick={() => {
+            onDone()
+            openEditor()
+          }}
+          sx={panelButtonSx}
+        >
           Add an Event
         </Button>
       )}

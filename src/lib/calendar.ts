@@ -68,10 +68,35 @@ export function isDateKey(value: string): value is DateKey {
   return toDateKey(dateFromKey(value)) === value
 }
 
-/** The parts of a day for a date badge: "DEC" and "17". */
-export function dateBadge(dateKey: DateKey): { month: string; day: string } {
+/** The parts of a day for a date badge: "Thu", "17" and "Dec". */
+export function dateBadge(dateKey: DateKey): { weekday: string; day: string; month: string } {
   const date = dateFromKey(dateKey)
-  return { month: MONTH_ABBREVIATIONS[date.getMonth()].toUpperCase(), day: String(date.getDate()) }
+  return {
+    weekday: WEEKDAY_ABBREVIATIONS[date.getDay()],
+    day: String(date.getDate()),
+    month: MONTH_ABBREVIATIONS[date.getMonth()],
+  }
+}
+
+/** One day of a run of days: its key, its day of the month, and its weekday's first letter. */
+export interface StripDay {
+  dateKey: DateKey
+  day: number
+  weekdayLetter: string
+}
+
+/** `count` days in a row, starting on `first`. */
+export function daysFrom(first: DateKey, count: number): StripDay[] {
+  const start = dateFromKey(first)
+  return Array.from({ length: count }, (_, i) => {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
+    return { dateKey: toDateKey(date), day: date.getDate(), weekdayLetter: WEEKDAY_ABBREVIATIONS[date.getDay()][0] }
+  })
+}
+
+/** "December": the name of the month `dateKey` falls in. */
+export function monthName(dateKey: DateKey): string {
+  return MONTH_NAMES[dateFromKey(dateKey).getMonth()]
 }
 
 /** "Thu, Dec 17". Spelled out by hand so the server and the browser always agree. */

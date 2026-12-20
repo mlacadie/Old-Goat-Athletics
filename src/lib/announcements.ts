@@ -14,6 +14,9 @@ const MAX_PAGE = 200
 const monthDayFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' })
 const yearFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' })
 
+/** How recently an Announcement was posted to be marked New: the last 24 hours. */
+const NEW_ANNOUNCEMENT_MS = 24 * 60 * 60 * 1000
+
 /** "Dec 14" for this year's dates, "Dec 14, 2025" for older ones. Server-only, like all dates shown. */
 function formatPostedDate(date: Date, now: Date): string {
   const monthDay = monthDayFormat.format(date)
@@ -93,6 +96,7 @@ export async function listAnnouncements(
       title: row.title,
       body: row.body,
       date: formatPostedDate(row.createdAt, now),
+      isNew: now.getTime() - row.createdAt.getTime() < NEW_ANNOUNCEMENT_MS,
       edited: row.editedAt !== null,
     })),
     nextCursor: rows.length > pageSize && last ? encodeCursor({ createdAt: last.createdAtText, id: last.id }) : null,
