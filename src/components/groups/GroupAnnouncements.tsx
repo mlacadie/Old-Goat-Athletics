@@ -1,43 +1,58 @@
 'use client'
 
 import { useState, useTransition, type FormEvent } from 'react'
-import { Alert, Box, Button, Collapse, Skeleton, Stack, TextField, Typography } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
+import { Alert, Box, Button, Collapse, Stack, TextField, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { editAnnouncement, postAnnouncement, removeAnnouncement } from '../../app/groups/announcementActions'
-import { ANNOUNCEMENT_LIFETIME_MONTHS, ANNOUNCEMENTS_PAGE_SIZE } from '../../data/announcements'
+import { ANNOUNCEMENT_LIFETIME_MONTHS } from '../../data/announcements'
 import { ANNOUNCEMENT_LIMITS, type AnnouncementFormErrors, type AnnouncementFormResult } from '../../lib/announcementForm'
 import { colors } from '../../theme'
 import type { Announcement, AnnouncementFeed } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
-import LockedNote from './LockedNote'
-import { panelSx } from './styles'
+import { bodyTextColor, hairline, panelButtonSx, panelHeadingSx, panelSx } from './styles'
 import { useAnnouncementFeed, type AnnouncementFeedState } from './useAnnouncementFeed'
 
-/** How many Announcements show in full before the list scrolls inside its own box. */
-const VISIBLE_ANNOUNCEMENTS = ANNOUNCEMENTS_PAGE_SIZE
+/** A smaller `panelSx` card, for the Announcement form and the empty state. */
+const cardSx = { ...panelSx, py: 2.5 } as const
 
-/** A smaller `panelSx` card, for one Announcement or the empty state. */
-const cardSx = { ...panelSx, borderRadius: '14px', py: 2.25 } as const
+/**
+ * "New" before the title of an Announcement posted in the last 24 hours: dark gold on a pale gold tag
+ * (passes 4.5:1). Read out as part of the title, then a pause.
+ */
+function NewBadge() {
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: 'inline-block',
+        mr: 1,
+        px: 0.75,
+        borderRadius: '4px',
+        bgcolor: '#f6ecd6',
+        color: '#6b4d0c',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+        lineHeight: '1.5rem',
+        verticalAlign: '2px',
+      }}
+    >
+      New
+      <Box component="span" sx={visuallyHidden}>
+        :
+      </Box>
+    </Box>
+  )
+}
+
+/** One row of the Announcements panel, with a hairline under every row but the last. */
+const rowSx = { py: 2.5, '&:not(:last-of-type)': { borderBottom: hairline } } as const
 
 /**
  * Defined once, so React calls it only when the field first appears: opening a form puts the cursor
  * in its title. Without scrolling, which would jerk the page while the new form slides open.
  */
 const focusOnMount = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true })
-
-/** Placeholder bars for one Announcement. Always the same, so they say nothing about the real ones. */
-function AnnouncementSkeleton({ titleWidth }: { titleWidth: string }) {
-  return (
-    <Stack direction="row" useFlexGap spacing={2} sx={{ ...cardSx, flexWrap: 'wrap' }}>
-      <Skeleton animation={false} variant="text" width={48} sx={{ fontSize: '0.85rem' }} />
-      <Box sx={{ flex: '1 1 280px' }}>
-        <Skeleton animation={false} variant="text" width={titleWidth} sx={{ fontSize: '1.05rem' }} />
-        <Skeleton animation={false} variant="text" width="100%" />
-        <Skeleton animation={false} variant="text" width="80%" />
-      </Box>
-    </Stack>
-  )
-}
 
 /**
  * The Title and Message form, for a new Announcement or an edit. `save` runs the server action; on
@@ -114,7 +129,7 @@ function AnnouncementForm({
         <Button onClick={onDone} disabled={isSaving} sx={{ minHeight: 44 }}>
           Cancel
         </Button>
-        <Button type="submit" variant="contained" disabled={isSaving} sx={{ minHeight: 44 }}>
+        <Button type="submit" variant="contained" disabled={isSaving} sx={panelButtonSx}>
           {isSaving ? 'Saving…' : submitLabel}
         </Button>
       </Stack>
@@ -160,14 +175,14 @@ function AnnouncementCard({
 
   if (editing) {
     return (
-      <li>
+      <Box component="li" sx={rowSx}>
         <AnnouncementForm
           announcement={announcement}
           submitLabel="Save"
           save={thenRefresh((formData) => editAnnouncement(groupId, announcement.id, formData), refresh)}
           onDone={() => setEditing(false)}
         />
-      </li>
+      </Box>
     )
   }
 
@@ -193,21 +208,22 @@ function AnnouncementCard({
   }
 
   return (
-    <Stack component="li" direction="row" useFlexGap spacing={2} sx={{ ...cardSx, flexWrap: 'wrap' }}>
-      <Typography sx={{ flex: '0 0 64px', color: 'text.secondary', fontSize: '0.85rem', fontWeight: 600, pt: '2px' }}>
+    <Stack component="li" direction="row" useFlexGap spacing={2} sx={{ ...rowSx, flexWrap: 'wrap' }}>
+      <Typography sx={{ flex: '0 0 64px', color: 'text.secondary', fontSize: '0.85rem', pt: '3px', fontVariantNumeric: 'tabular-nums' }}>
         {announcement.date}
         {announcement.edited && (
-          <Box component="span" sx={{ display: 'block', fontWeight: 500 }}>
+          <Box component="span" sx={{ display: 'block' }}>
             edited
           </Box>
         )}
       </Typography>
       <Box component="article" sx={{ flex: '1 1 280px', minWidth: 0 }}>
-        <Typography component="h3" sx={{ fontSize: '1.05rem', fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <Typography component="h3" sx={{ fontSize: '1rem', fontWeight: 500, overflowWrap: 'anywhere' }}>
+          {announcement.isNew && <NewBadge />}
           {announcement.title}
         </Typography>
         <Typography
-          sx={{ mt: 0.5, color: '#2b3442', fontSize: '0.95rem', lineHeight: 1.6, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}
+          sx={{ mt: 0.5, color: bodyTextColor, fontSize: '0.95rem', lineHeight: 1.6, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}
         >
           {announcement.body}
         </Typography>
@@ -246,14 +262,9 @@ function AnnouncementCard({
   )
 }
 
-/** How close (in px) to the end of the scrolling list the next page starts loading. */
-const LOAD_AHEAD = 200
-
 /**
- * The Announcements loaded so far, newest first. Up to `VISIBLE_ANNOUNCEMENTS` show in full; when
- * the Group has more, the list scrolls inside a box about that tall, and nearing its end loads the
- * next page (Load older does the same, for keyboards and if scrolling can't). The box can take
- * keyboard focus, so it scrolls with the arrow keys too.
+ * The Announcements loaded so far, newest first, in one white panel. When the Group has older ones,
+ * Load older Announcements under the panel adds the next page.
  */
 function AnnouncementList({
   groupId,
@@ -264,56 +275,29 @@ function AnnouncementList({
   state: AnnouncementFeedState
   canManage: boolean
 }) {
-  const { feed, loadOlder, loadOlderOnScroll, refresh, isLoadingOlder, loadFailed } = state
-  const list = (
-    <Stack component="ul" spacing={1.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {feed.items.map((announcement) => (
-        <AnnouncementCard
-          key={announcement.id}
-          groupId={groupId}
-          announcement={announcement}
-          canManage={canManage}
-          refresh={refresh}
-        />
-      ))}
-    </Stack>
-  )
-  if (feed.total <= VISIBLE_ANNOUNCEMENTS && feed.nextCursor === null) return list
-
+  const { feed, loadOlder, refresh, isLoadingOlder, loadFailed } = state
   return (
-    <>
-      <Box
-        role="region"
-        aria-label={`${feed.total} Announcements`}
-        aria-busy={isLoadingOlder}
-        tabIndex={0}
-        onScroll={(scrolled) => {
-          const box = scrolled.currentTarget
-          if (box.scrollHeight - box.scrollTop - box.clientHeight < LOAD_AHEAD) loadOlderOnScroll()
-        }}
-        sx={{
-          maxHeight: { xs: '34rem', md: '38rem' },
-          overflowY: 'auto',
-          overscrollBehavior: 'contain',
-          pr: 1,
-          borderRadius: '14px',
-          '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
-        }}
-      >
-        {list}
-        {feed.nextCursor !== null && (
-          <Stack spacing={1} sx={{ alignItems: 'center', py: 1.5 }}>
-            {loadFailed && <Alert severity="error">Couldn&rsquo;t load older Announcements.</Alert>}
-            <Button onClick={loadOlder} disabled={isLoadingOlder} sx={{ minHeight: 44 }}>
-              {isLoadingOlder ? 'Loading…' : loadFailed ? 'Try again' : 'Load older Announcements'}
-            </Button>
-          </Stack>
-        )}
+    <Stack spacing={1.5}>
+      <Box component="ul" aria-busy={isLoadingOlder} sx={{ ...panelSx, py: 0, listStyle: 'none', m: 0 }}>
+        {feed.items.map((announcement) => (
+          <AnnouncementCard
+            key={announcement.id}
+            groupId={groupId}
+            announcement={announcement}
+            canManage={canManage}
+            refresh={refresh}
+          />
+        ))}
       </Box>
-      <Typography sx={{ color: 'text.secondary', fontSize: '0.85rem', textAlign: 'center' }}>
-        {feed.total} Announcements{feed.nextCursor === null ? '.' : '. Scroll for older ones.'}
-      </Typography>
-    </>
+      {feed.nextCursor !== null && (
+        <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+          {loadFailed && <Alert severity="error">Couldn&rsquo;t load older Announcements.</Alert>}
+          <Button onClick={loadOlder} disabled={isLoadingOlder} sx={{ minHeight: 44, borderRadius: '8px' }}>
+            {isLoadingOlder ? 'Loading…' : loadFailed ? 'Try again' : 'Load older Announcements'}
+          </Button>
+        </Stack>
+      )}
+    </Stack>
   )
 }
 
@@ -359,7 +343,7 @@ function AnnouncementFeedView({
         {/* Stays while the form is open, so nothing below the form jumps as it slides. */}
         {state.feed.items.length === 0 ? (
           <Box sx={cardSx}>
-            <Typography sx={{ fontWeight: 700 }}>No Announcements yet</Typography>
+            <Typography sx={{ fontWeight: 500 }}>No Announcements yet</Typography>
             <Typography sx={{ color: 'text.secondary', fontSize: '0.95rem', lineHeight: 1.6, mt: 0.5 }}>
               {canManage
                 ? 'Post news, updates, and reminders for your Members here.'
@@ -375,10 +359,10 @@ function AnnouncementFeedView({
 }
 
 /**
- * Latest Announcements on the Group page, newest first, from the last 6 months. Members get the
- * first few, then more as they scroll (see `useAnnouncementFeed`). The Owner and Site Admins
- * (`canManage`) also get New Announcement, which slides the form open above the list, and Edit and
- * Delete on each one. Non-members (`feed` is null) see grayed-out placeholders and a lock note.
+ * Announcements on the Group page, newest first, from the last 6 months: the first page, then Load
+ * older for more (see `useAnnouncementFeed`). The Owner and Site Admins (`canManage`) also get New
+ * Announcement, which slides the form open above the list, and Edit and Delete on each one. Only
+ * Members, the Owner, and Site Admins see it.
  */
 export default function GroupAnnouncements({
   groupId,
@@ -386,40 +370,30 @@ export default function GroupAnnouncements({
   canManage,
 }: {
   groupId: string
-  feed: AnnouncementFeed | null
+  feed: AnnouncementFeed
   canManage: boolean
 }) {
   const [composing, setComposing] = useState(false)
 
   return (
-    <Stack component="section" aria-labelledby="announcements-heading" spacing={1.25}>
+    <Stack component="section" aria-labelledby="announcements-heading" spacing={1.5}>
       <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minHeight: 44 }}>
-        <Typography id="announcements-heading" component="h2" sx={{ m: 0, mr: 'auto', fontSize: '1.25rem', fontWeight: 700 }}>
-          Latest Announcements
+        <Typography id="announcements-heading" component="h2" sx={{ ...panelHeadingSx, mr: 'auto' }}>
+          Announcements
         </Typography>
-        {canManage && feed && !composing && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setComposing(true)} sx={{ minHeight: 44 }}>
+        {canManage && !composing && (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setComposing(true)} sx={panelButtonSx}>
             New Announcement
           </Button>
         )}
       </Stack>
-      {feed === null ? (
-        <>
-          <Stack spacing={1.25} aria-hidden="true">
-            <AnnouncementSkeleton titleWidth="55%" />
-            <AnnouncementSkeleton titleWidth="40%" />
-          </Stack>
-          <LockedNote>Announcements show here for Members</LockedNote>
-        </>
-      ) : (
-        <AnnouncementFeedView
-          groupId={groupId}
-          initialFeed={feed}
-          canManage={canManage}
-          composing={composing}
-          onComposed={() => setComposing(false)}
-        />
-      )}
+      <AnnouncementFeedView
+        groupId={groupId}
+        initialFeed={feed}
+        canManage={canManage}
+        composing={composing}
+        onComposed={() => setComposing(false)}
+      />
     </Stack>
   )
 }

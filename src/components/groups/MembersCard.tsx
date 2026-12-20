@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import {
+  Box,
   Button,
   Dialog,
   DialogContent,
@@ -11,25 +12,20 @@ import {
   ListItem,
   ListItemAvatar,
   ListItemText,
-  Skeleton,
   Stack,
   Typography,
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
-import { visuallyHidden } from '@mui/utils'
 import { removeMember } from '../../app/groups/actions'
 import type { GroupMember } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
-import LockedNote from './LockedNote'
 import PersonAvatar from './PersonAvatar'
-import { panelHeadingSx, panelSx } from './styles'
+import { hairline, panelHeadingSx, panelSx } from './styles'
 
-/** How many avatars the card shows before See all. */
-const PREVIEW_COUNT = 12
-/** Gray circles non-members see. Always the same number, so it says nothing about the real list. */
-const LOCKED_AVATARS = ['a', 'b', 'c', 'd', 'e', 'f']
+/** How many names the card shows before See all. */
+const PREVIEW_COUNT = 10
 
-/** "Owner", "You", both, or nothing, under a name in the full Members list. */
+/** "Owner", "You", both, or nothing, next to a name. */
 function memberNote(member: GroupMember) {
   return [member.isOwner && 'Owner', member.isViewer && 'You'].filter(Boolean).join(' · ') || undefined
 }
@@ -91,9 +87,9 @@ function RemoveMemberDialog({
 }
 
 /**
- * The Members card on the Group page. Members see the first avatars and See all, which opens the
- * whole list of display names. Non-members (`members` is null) see gray placeholders and a lock note.
- * Site Admins also get Remove next to each Member except the Owner (members with a `userId`).
+ * The Members card on the Group page: how many Members there are, the first display names in two columns, the Owner and the
+ * viewer marked, and See all, which opens the whole list. Only Members, the Owner, and Site Admins see
+ * it. Site Admins also get Remove next to each Member except the Owner (members with a `userId`).
  */
 export default function MembersCard({
   groupId,
@@ -102,54 +98,73 @@ export default function MembersCard({
 }: {
   groupId: string
   groupName: string
-  members: GroupMember[] | null
+  members: GroupMember[]
 }) {
   const [open, setOpen] = useState(false)
   const [removing, setRemoving] = useState<GroupMember | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   return (
-    <Stack component="section" aria-labelledby="members-heading" spacing={1.5} sx={panelSx}>
+    <Stack component="section" aria-labelledby="members-heading" spacing={1} sx={panelSx}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: 44 }}>
         <Typography id="members-heading" component="h2" sx={{ ...panelHeadingSx, flexGrow: 1 }}>
           Members
+          {members.length > 0 && (
+            <Box component="span" sx={{ ml: 1, color: 'text.secondary' }}>
+              {members.length}
+            </Box>
+          )}
         </Typography>
-        {members && members.length > 0 && (
-          <Button onClick={() => setOpen(true)} sx={{ minHeight: 44, px: 1.5 }}>
+        {members.length > 0 && (
+          <Button onClick={() => setOpen(true)} sx={{ minHeight: 44, px: 1.5, borderRadius: '8px' }}>
             See all
           </Button>
         )}
       </Stack>
 
-      {members === null && (
-        <>
-          <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap' }} aria-hidden="true">
-            {LOCKED_AVATARS.map((id) => (
-              <Skeleton key={id} animation={false} variant="circular" width={40} height={40} />
-            ))}
-          </Stack>
-          <LockedNote>Join to see who&rsquo;s in the Group</LockedNote>
-        </>
-      )}
-
-      {members?.length === 0 && (
+      {members.length === 0 && (
         <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>No one has joined yet.</Typography>
       )}
 
-      {members && members.length > 0 && (
-        <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', listStyle: 'none', m: 0, p: 0 }}>
-          {members.slice(0, PREVIEW_COUNT).map((member, index) => (
-            <li key={member.key} title={member.name}>
-              <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} />
-              <Typography component="span" sx={visuallyHidden}>
-                {member.name}
-              </Typography>
-            </li>
-          ))}
-        </Stack>
+      {members.length > 0 && (
+        <Box
+          component="ul"
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            columnGap: 2,
+            listStyle: 'none',
+            m: 0,
+            p: 0,
+          }}
+        >
+          {members.slice(0, PREVIEW_COUNT).map((member, index) => {
+            const note = memberNote(member)
+            return (
+              <Stack
+                component="li"
+                key={member.key}
+                direction="row"
+                spacing={1.25}
+                sx={{ alignItems: 'center', minHeight: 44, borderBottom: hairline, minWidth: 0 }}
+              >
+                <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} size={28} />
+                <Typography noWrap sx={{ fontSize: '0.9rem', minWidth: 0 }}>
+                  {member.name}
+                  {note && (
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
+                      {' · '}
+                      {note}
+                    </Box>
+                  )}
+                </Typography>
+              </Stack>
+            )
+          })}
+        </Box>
       )}
 
-      {members && (
+      {members.length > 0 && (
         <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" aria-labelledby="members-dialog-title">
           <DialogTitle id="members-dialog-title" sx={{ pr: 7 }}>
             Members of {groupName}

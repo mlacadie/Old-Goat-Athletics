@@ -3,12 +3,12 @@ import type { DateKey, TimeOfDay } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
 import type { MembersOnlyContent } from '../../types/group'
 import GroupAnnouncements from './GroupAnnouncements'
-import GroupCalendar from './GroupCalendar'
 import GroupEventsProvider from './GroupEvents'
 import JoinPrompt from './JoinPrompt'
 import JoinRequestsCard from './JoinRequestsCard'
 import MembersCard from './MembersCard'
 import NextUpCard from './NextUpCard'
+import TwoWeekStrip from './TwoWeekStrip'
 
 interface Props {
   groupId: string
@@ -26,12 +26,12 @@ interface Props {
 }
 
 /**
- * The members-only part of the Group page, below the About row (design G). Members, the Owner, and
- * Site Admins get Next up, Latest Announcements, the Calendar, and the Members list. Everyone else gets the
- * join prompt in place of Next up and locked, grayed-out versions of the rest. On private Groups,
- * the Owner and Site Admins also get the invite link and Requests to join card under Members, and non-members never reach
- * this section (they get `PrivateGroupLock`). Next up and the Calendar share the upcoming Events
- * through `GroupEventsProvider`.
+ * The members-only part of the Group page, below the About row (design C1). Members, the Owner, and
+ * Site Admins get the next two weeks of days above Next up, then Announcements, with the Members list
+ * beside them. On private Groups, the Owner and Site Admins also get the invite link and Requests to
+ * join card under Members. Everyone else gets one join prompt in place of all of it (non-members of
+ * private Groups never reach this section: they get `PrivateGroupLock`). The strip, Next up, and the
+ * month Calendar it opens share the upcoming Events through `GroupEventsProvider`.
  */
 export default function MembersOnlySection({
   groupId,
@@ -43,40 +43,38 @@ export default function MembersOnlySection({
   today,
   nowTime,
 }: Props) {
-  const locked = content === null
+  if (content === null) {
+    return <JoinPrompt groupId={groupId} status={role === 'visitor' ? 'visitor' : 'user'} />
+  }
 
   return (
     <GroupEventsProvider
       groupId={groupId}
-      events={content?.events ?? []}
+      events={content.events}
       serverToday={today}
       serverTime={nowTime}
-      canManage={!locked && canManageEvents}
+      canManage={canManageEvents}
     >
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'flex-start' }, mt: { xs: 4, md: 5 } }}>
-        <Stack spacing={3} sx={{ flex: { md: '2 1 520px' }, minWidth: 0 }}>
-          {locked ? (
-            <JoinPrompt groupId={groupId} status={role === 'visitor' ? 'visitor' : 'user'} />
-          ) : (
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 2fr) minmax(0, 1fr)' },
+          gap: { xs: 5, md: 6 },
+          alignItems: 'start',
+        }}
+      >
+        <Stack spacing={5} sx={{ minWidth: 0 }}>
+          <Stack spacing={2}>
+            <TwoWeekStrip />
             <NextUpCard />
-          )}
-          {/* Keyed on `locked` so joining starts it from the Announcements the page just loaded. */}
-          <GroupAnnouncements
-            key={locked ? 'locked' : 'open'}
-            groupId={groupId}
-            feed={content?.announcements ?? null}
-            canManage={canManageAnnouncements}
-          />
-        </Stack>
-        <Box sx={{ flex: { md: '1 1 340px' }, minWidth: 0 }}>
-          <Stack spacing={3}>
-            {/* Keyed on `locked` so joining (or rejoining) always starts on this month. */}
-            <GroupCalendar key={locked ? 'locked' : 'open'} locked={locked} />
-            <MembersCard groupId={groupId} groupName={groupName} members={content?.members ?? null} />
-            {content?.requests && <JoinRequestsCard groupId={groupId} requests={content.requests} />}
           </Stack>
-        </Box>
-      </Stack>
+          <GroupAnnouncements groupId={groupId} feed={content.announcements} canManage={canManageAnnouncements} />
+        </Stack>
+        <Stack spacing={3} sx={{ minWidth: 0 }}>
+          <MembersCard groupId={groupId} groupName={groupName} members={content.members} />
+          {content.requests && <JoinRequestsCard groupId={groupId} requests={content.requests} />}
+        </Stack>
+      </Box>
     </GroupEventsProvider>
   )
 }

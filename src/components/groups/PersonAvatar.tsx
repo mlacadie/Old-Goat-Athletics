@@ -17,17 +17,20 @@ export default function PersonAvatar({
   imageUrl,
   initials,
   index = 0,
+  size = 40,
 }: {
   imageUrl: string | null
   initials: string
   index?: number
+  /** Width and height in px. */
+  size?: number
 }) {
   return (
     <Avatar
       aria-hidden="true"
       src={imageUrl ?? undefined}
       alt=""
-      sx={{ ...AVATAR_COLORS[index % AVATAR_COLORS.length], width: 40, height: 40, fontSize: '0.82rem', fontWeight: 700 }}
+      sx={{ ...AVATAR_COLORS[index % AVATAR_COLORS.length], width: size, height: size, fontSize: size < 36 ? '0.7rem' : '0.82rem', fontWeight: 700 }}
     >
       {initials}
     </Avatar>

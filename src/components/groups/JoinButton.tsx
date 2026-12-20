@@ -121,7 +121,7 @@ function JoinToggle({
   }
 
   return (
-    <Stack direction="row" spacing={1.5} sx={LOOKS[tone].wrapperSx}>
+    <Stack direction="row" spacing={2} sx={LOOKS[tone].wrapperSx}>
       {tone === 'hero' && isMember && <MemberChip tone="dark" />}
       <Button variant={look.variant} onClick={onClick} disabled={isPending} sx={look.sx}>
         {leavingPrivate ? 'Leaving…' : look.label}

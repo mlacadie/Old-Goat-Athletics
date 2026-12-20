@@ -10,8 +10,6 @@ export interface AnnouncementFeedState {
   feed: AnnouncementFeed
   /** Loads the next, older page, unless one is loading or there's none left. */
   loadOlder: () => void
-  /** `loadOlder` for scrolling: does nothing after a failed load, so scrolling doesn't keep retrying. */
-  loadOlderOnScroll: () => void
   /** Loads again, as many as are shown, after the Owner posts, edits, or deletes one. Never throws. */
   refresh: () => Promise<void>
   isLoadingOlder: boolean
@@ -21,14 +19,14 @@ export interface AnnouncementFeedState {
 
 /**
  * The Group page's Announcements, loaded a page at a time: `initialFeed` (the first page, from the
- * server) to start with, then more as the list scrolls. Changes the Owner makes call `refresh`, so
+ * server) to start with, then more each time Load older is pressed. Changes the Owner makes call `refresh`, so
  * the list (older pages included) matches what's saved without losing what's already loaded.
  */
 export function useAnnouncementFeed(groupId: string, initialFeed: AnnouncementFeed): AnnouncementFeedState {
   const [feed, setFeed] = useState(initialFeed)
   const [isLoadingOlder, startTransition] = useTransition()
   const [loadFailed, setLoadFailed] = useState(false)
-  // Set at once, unlike `isLoadingOlder`, so several scroll events in one frame start one request.
+  // Set at once, unlike `isLoadingOlder`, so several quick presses start one request.
   const loading = useRef(false)
 
   const loadOlder = () => {
@@ -53,11 +51,6 @@ export function useAnnouncementFeed(groupId: string, initialFeed: AnnouncementFe
     })
   }
 
-  // After a failure, scrolling stops retrying on its own; the Try again button still does.
-  const loadOlderOnScroll = () => {
-    if (!loadFailed) loadOlder()
-  }
-
   const refresh = async () => {
     try {
       setFeed(await fetchAnnouncements(groupId, null, Math.max(feed.items.length, ANNOUNCEMENTS_PAGE_SIZE)))
@@ -66,5 +59,5 @@ export function useAnnouncementFeed(groupId: string, initialFeed: AnnouncementFe
     }
   }
 
-  return { feed, loadOlder, loadOlderOnScroll, refresh, isLoadingOlder, loadFailed }
+  return { feed, loadOlder, refresh, isLoadingOlder, loadFailed }
 }

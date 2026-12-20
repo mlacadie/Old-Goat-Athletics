@@ -31,14 +31,14 @@ function JoinControl({
 }
 
 /**
- * What the Group page's hero offers the viewer: Your Group and Edit Group for the Owner, a Member
- * badge and Leave for Members, Join (or, on a private Group, Request to join) for everyone else
- * (Visitors sign in first). Site Admins who don't own the Group get the same plus Edit Group
- * (`canEdit`). `access` is set only on private Groups. Nobody can join a Group waiting for approval
- * (`joinable` false), so a Site Admin looking at one just gets Edit Group.
+ * What the Group page's hero offers the viewer: a quiet "Your Group" line and Edit Group for the
+ * Owner, "You're a Member" and Leave for Members, Join (or, on a private Group, Request to join) for
+ * everyone else (Visitors sign in first). Site Admins who don't own the Group get the same plus Edit
+ * Group (`canEdit`). `access` is set only on private Groups. Nobody can join a Group waiting for
+ * approval (`joinable` false), so a Site Admin looking at one just gets Edit Group.
  *
- * A client component on purpose: MUI's Chip only draws an `icon` it can see as a React element, and
- * an icon passed down from a server component arrives as a lazy reference, so the Chip drops it.
+ * A client component on purpose: MUI icons passed down from a server component arrive as lazy
+ * references, which MUI's Button and Chip don't draw.
  */
 export default function GroupActions({
   groupId,
@@ -56,7 +56,7 @@ export default function GroupActions({
 }) {
   if (role === 'owner') {
     return (
-      <Stack direction="row" spacing={1.5} sx={{ flexShrink: 0, alignItems: 'center' }}>
+      <Stack direction="row" spacing={2} sx={{ flexShrink: 0, alignItems: 'center' }}>
         <YourGroupChip tone="dark" />
         <Button
           component={Link}

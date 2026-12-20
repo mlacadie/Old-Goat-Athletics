@@ -29,8 +29,8 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Done |
 | #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Planned |
 | #8 | **Notifications** | Members get email/text for new Announcements and Events | Announcements or Events | Planned |
-| #9 | **Site Redesign** | Update Header and Home page for Visitors and signed-in Users | Accounts, Joining | Planned |
-| #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Planned |
+| #9 | **Site Redesign** | Update Header and Home page for Visitors and signed-in Users | Accounts, Joining | Done |
+| #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Done |
 | #11 | **Shopify Store** | Replace the Merch placeholder with a real store | – | Planned |
 
 **Suggested build order:** Next.js Migration → TypeScript → Group Pages → Accounts → Add a Group → Site Admin → Group Approval (before launch) → Joining → Members-only Content → Private Groups → Announcements → Events & Calendar → Notifications. **Group View Redesign** and **Site Redesign** follow the features they depend on. **Shopify Store** can happen any time after the migration. **Clerk Production** must happen before launch.
@@ -241,7 +241,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Owner can edit or cancel Events.
 - Creating, changing, or cancelling an Event triggers a Notification (once **Notifications** exists).
 
-- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** under the Calendar and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. The Group page shows upcoming Events only; past ones wait for **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
+- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** beside the next two weeks (and in the Calendar dialog) and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. The Group page shows upcoming Events only; past ones wait for **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
 
 **Done when:** an Owner can manage Events, and Members see upcoming Events on the Group page.
 
@@ -282,6 +282,8 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 **Done when:** the Header and Home page design covers Visitors and Users, and is built.
 
+**Closed:** the Header and Home page stay as they are built today.
+
 ## 10. Group View Redesign
 
 **What it is:** Redesign the **Groups page** and the **Group page** so they hold up once Groups have Members, Announcements, and Events.
@@ -290,7 +292,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - "Add your Group" on the Groups page, which asks Visitors to sign in first
 - The Groups page layout from design A is built (see [ARCHITECTURE.md](ARCHITECTURE.md)); its View Group, Join, and Add your Group buttons get wired up by **Group Pages**, **Joining**, and **Add a Group**
 - Design directions to choose from (photo cards, directory list, badge cards, plus the Group page banner): [Groups Page Designs](https://claude.ai/artifact/V31KU4Zmjb31sPajZsLQ6d)
-- Group page: design **G** is chosen (Next up + Calendar for Members, Group links, Owner toolbar strip). **Group Pages** built its public parts; the members-only and Owner parts are built with the features they depend on
+- Group page: design **C1** is chosen and built, replacing design G: a navy hero with the Group banner on its right half (full-width navy without one), the About row with tag chips and Group links as a short list, then for Members the **next two weeks** above a ticket-shaped **Next up**, Announcements in one panel, and the Members list in two columns with the Member count by its heading; the month **Calendar** opens in a dialog. Non-members get one join prompt in place of the members-only area. Owner controls sit beside the parts they change (Add an Event by the strip, New Announcement by Announcements, Edit Group in the hero), so the Owner toolbar strip from design G is dropped. The Groups page keeps its current layout
 - Group page: clear split between public info and members-only content; placement of Join / Leave and the sign in / join prompt
 - Owner-only controls (edit Group, post Announcement, add Event) that don't clutter the Member view
 
