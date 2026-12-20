@@ -8,21 +8,11 @@ import { colors } from '../../theme'
 import { daysFrom, formatLongDay, monthName, type DateKey, type StripDay } from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
 import GroupCalendar from './GroupCalendar'
-import { hairline } from './styles'
+import { dayLook } from './styles'
 import { useGroupEvents } from './useGroupEvents'
 
 /** How many days the strip shows, starting today. */
 const STRIP_DAYS = 14
-
-/**
- * The gold outline on days with Events: the brand gold on navy (today), and a shade darker on white,
- * so it stands out 3:1 against the page.
- */
-const EVENT_OUTLINE_ON_NAVY = colors.gold
-const EVENT_OUTLINE_ON_WHITE = '#b8892a'
-
-/** Today is navy, so it reads as "now" in the strip, with or without Events. */
-const todaySx = { bgcolor: colors.navy, color: '#fff' } as const
 
 const cellSx = {
   height: 56,
@@ -50,24 +40,25 @@ function DayLabel({ day }: { day: StripDay }) {
 }
 
 /**
- * A day with Events: a button with a solid gold outline (gray when every Event that day is cancelled)
- * that shows its first Event (the first not cancelled, if any) in Next up. Navy when it's today.
+ * A day with Events: a button that shows its first Event (the first not cancelled, if any) in Next
+ * up. See `dayLook` for its colors.
  */
 function EventDay({
   day,
   dayEvents,
   isToday,
+  shown,
   pressed,
   onPick,
 }: {
   day: StripDay
   dayEvents: GroupEvent[]
   isToday: boolean
+  /** This day's Event is in Next up. */
+  shown: boolean
   pressed: boolean
   onPick: (event: GroupEvent) => void
 }) {
-  const allCancelled = dayEvents.every((event) => event.cancelled)
-  const outline = allCancelled ? colors.gray : isToday ? EVENT_OUTLINE_ON_NAVY : EVENT_OUTLINE_ON_WHITE
   const titles = dayEvents.map((event) => (event.cancelled ? `${event.title} (cancelled)` : event.title)).join(', ')
   return (
     <ButtonBase
@@ -78,10 +69,8 @@ function EventDay({
       sx={{
         ...cellSx,
         width: '100%',
-        ...(isToday ? todaySx : { bgcolor: '#fff', color: colors.navyDarker }),
-        border: `2px solid ${outline}`,
+        ...dayLook({ isToday, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
         transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
-        '&:hover': { bgcolor: isToday ? colors.navyDark : 'rgba(0,50,100,0.06)' },
         '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
       }}
     >
@@ -91,8 +80,8 @@ function EventDay({
 }
 
 /**
- * The next two weeks above Next up, today first and navy. Days with Events have a gold outline and are
- * buttons that show their Event in Next up; the others are plain. Open <Month> shows the month Calendar in a dialog, which closes
+ * The next two weeks above Next up, today first. Days with Events are buttons that show their Event
+ * in Next up; the others are plain. Colors come from `dayLook`, shared with the month Calendar. Open <Month> shows the month Calendar in a dialog, which closes
  * once something is picked there. The Owner and Site Admins also get Add an Event.
  */
 export default function TwoWeekStrip() {
@@ -136,6 +125,7 @@ export default function TwoWeekStrip() {
                 day={day}
                 dayEvents={dayEvents}
                 isToday={day.dateKey === today}
+                shown={shown?.date === day.dateKey}
                 pressed={pickedId !== undefined && shown?.date === day.dateKey}
                 onPick={(event) => pick(event.id)}
               />
@@ -148,8 +138,7 @@ export default function TwoWeekStrip() {
               aria-hidden="true"
               sx={{
                 ...cellSx,
-                ...(isToday ? todaySx : { bgcolor: '#fff', color: colors.navyDarker }),
-                border: isToday ? `1px solid ${colors.navy}` : hairline,
+                ...dayLook({ isToday, hasEvents: false }),
               }}
             >
               <DayLabel day={day} />

@@ -18,7 +18,7 @@ import {
   type DateKey,
 } from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
-import { panelButtonSx } from './styles'
+import { dayLook, panelButtonSx } from './styles'
 import { useGroupEvents } from './useGroupEvents'
 
 const WEEKDAYS = [
@@ -38,17 +38,15 @@ const navButtonSx = {
   color: colors.navy,
 } as const
 
-/** The dot under a day with Events: white on the picked day, gray when every Event that day is cancelled. */
-function dotColor(dayEvents: GroupEvent[], selected: boolean): string {
-  if (selected) return '#fff'
-  return dayEvents.every((event) => event.cancelled) ? colors.gray : colors.gold
-}
-
-/** A day with Events: a button that shows its first Event (the first not cancelled, if any) in Next up. */
+/**
+ * A day with Events: a button that shows its first Event (the first not cancelled, if any) in Next up.
+ * Same colors as the next two weeks (see `dayLook`).
+ */
 function EventDayButton({
   dateKey,
   day,
   dayEvents,
+  isToday,
   selected,
   pressed,
   onPick,
@@ -56,6 +54,8 @@ function EventDayButton({
   dateKey: DateKey
   day: number | null
   dayEvents: GroupEvent[]
+  isToday: boolean
+  /** This day's Event is in Next up. */
   selected: boolean
   /** The viewer picked this day's Event (not just shown by default), for screen readers. */
   pressed: boolean
@@ -68,37 +68,22 @@ function EventDayButton({
       aria-label={`${formatLongDay(dateKey)}: ${titles}`}
       aria-pressed={pressed}
       sx={{
-        position: 'relative',
         width: '100%',
         height: '100%',
-        borderRadius: '9px',
+        borderRadius: '8px',
         font: 'inherit',
-        fontWeight: 700,
-        bgcolor: selected ? colors.navy : 'transparent',
-        color: selected ? '#fff' : colors.navyDarker,
-        '&:hover': { bgcolor: selected ? colors.navy : 'rgba(0,50,100,0.08)' },
+        fontWeight: 500,
+        ...dayLook({ isToday, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown: selected }),
+        transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
+        '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
       }}
     >
       {day}
-      <Box
-        component="span"
-        aria-hidden="true"
-        sx={{
-          position: 'absolute',
-          left: '50%',
-          bottom: 5,
-          width: 6,
-          height: 6,
-          ml: '-3px',
-          borderRadius: '50%',
-          bgcolor: dotColor(dayEvents, selected),
-        }}
-      />
     </ButtonBase>
   )
 }
 
-/** One day of the month grid, today outlined. Days with Events hold an `EventDayButton`. */
+/** One day of the month grid, today navy. Days with Events hold an `EventDayButton`. */
 function DayCell({
   cell,
   today,
@@ -125,10 +110,10 @@ function DayCell({
       sx={{
         height: 44,
         p: 0,
-        borderRadius: '10px',
-        border: `1px solid ${isToday && !selected ? colors.navy : 'transparent'}`,
-        color: isPast ? '#6b7584' : colors.navyDarker,
-        fontWeight: isToday ? 700 : 500,
+        borderRadius: '8px',
+        bgcolor: isToday && !dayEvents ? colors.navy : 'transparent',
+        color: isToday ? '#fff' : isPast ? '#6b7584' : colors.navyDarker,
+        fontWeight: 500,
         fontSize: '0.9rem',
       }}
     >
@@ -137,6 +122,7 @@ function DayCell({
           dateKey={cell.dateKey}
           day={cell.day}
           dayEvents={dayEvents}
+          isToday={isToday}
           selected={selected}
           pressed={pressed}
           onPick={onPick}
@@ -178,8 +164,8 @@ function EventRow({
           borderRadius: '10px',
           font: 'inherit',
           fontSize: '0.92rem',
-          bgcolor: selected ? 'rgba(0,50,100,0.08)' : 'transparent',
-          '&:hover': { bgcolor: 'rgba(0,50,100,0.08)' },
+          bgcolor: selected ? colors.grayLight : 'transparent',
+          '&:hover': { bgcolor: selected ? '#d9d7d3' : 'rgba(0,50,100,0.06)' },
         }}
       >
         <Typography component="span" sx={{ flex: '0 0 56px', color: colors.navy, fontWeight: 700, fontSize: 'inherit' }}>
@@ -211,9 +197,10 @@ function EventRow({
 }
 
 /**
- * The month Calendar, in the dialog the Group page's Open <Month> opens (see `TwoWeekStrip`), today
- * outlined. Members can step through months; days with upcoming Events get a dot (gold, or gray when
- * every Event that day is cancelled), and the month's upcoming Events are listed under the grid.
+ * The month Calendar, in the dialog the Group page's Open <Month> opens (see `TwoWeekStrip`), with
+ * the same colors as the next two weeks (`dayLook`): today navy, days with upcoming Events outlined in
+ * gold, and the day in Next up tinted gray. Members can step through months, and the month's upcoming
+ * Events are listed under the grid, the one in Next up tinted gray too.
  * Picking a day or an Event shows it in Next up and calls `onDone`, which closes the dialog. The
  * Owner and Site Admins also get Add an Event.
  */
