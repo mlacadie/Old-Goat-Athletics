@@ -13,8 +13,11 @@ import { useGroupEvents } from './useGroupEvents'
 /** Gold dark enough for small text on white (5:1). */
 const KICKER_GOLD = '#8a6414'
 
-/** Next up keeps one height whatever the Event, so the page doesn't jump when another day is picked. */
-const CARD_HEIGHT = { xs: 184, sm: 176 } as const
+/**
+ * Next up keeps one height for most Events, so the page doesn't jump when another day is picked. It's a
+ * minimum in rem, so the card still grows with larger text or on narrow screens instead of cutting off.
+ */
+const CARD_MIN_HEIGHT = { xs: '11.5rem', sm: '11rem' } as const
 
 /** Cuts text to one line with an ellipsis. */
 const oneLineSx = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as const
@@ -34,7 +37,7 @@ function Ticket({ stub, children }: { stub: ReactNode; children: ReactNode }) {
       aria-labelledby="next-up-heading"
       sx={{
         display: 'flex',
-        height: CARD_HEIGHT,
+        minHeight: CARD_MIN_HEIGHT,
         bgcolor: '#fff',
         border: hairline,
         borderRadius: '16px',
@@ -59,7 +62,7 @@ function Ticket({ stub, children }: { stub: ReactNode; children: ReactNode }) {
       </Box>
       <Stack
         spacing={0.75}
-        sx={{ flex: 1, minWidth: 0, justifyContent: 'center', alignItems: 'flex-start', px: { xs: 2.5, sm: 4 } }}
+        sx={{ flex: 1, minWidth: 0, justifyContent: 'center', alignItems: 'flex-start', px: { xs: 2.5, sm: 4 }, py: 2 }}
       >
         {children}
       </Stack>
@@ -137,7 +140,7 @@ function EventDetailsDialog({ event, open, onClose }: { event: GroupEvent; open:
 }
 
 /**
- * Next up, under the two-week strip: a ticket of one fixed height for the Group's next Event (date,
+ * Next up, under the two-week strip: a ticket of one steady height for the Group's next Event (date,
  * title, time, and place), or the one the viewer picked on the strip or the Calendar. Its details open
  * in a dialog from View details. Cancelled Events only show here when picked, marked cancelled. The
  * Owner and Site Admins also get Edit Event (they add Events from the strip above).

@@ -87,7 +87,7 @@ function RemoveMemberDialog({
 }
 
 /**
- * The Members card on the Group page: the first display names in two columns, the Owner and the
+ * The Members card on the Group page: how many Members there are, the first display names in two columns, the Owner and the
  * viewer marked, and See all, which opens the whole list. Only Members, the Owner, and Site Admins see
  * it. Site Admins also get Remove next to each Member except the Owner (members with a `userId`).
  */
@@ -109,6 +109,11 @@ export default function MembersCard({
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: 44 }}>
         <Typography id="members-heading" component="h2" sx={{ ...panelHeadingSx, flexGrow: 1 }}>
           Members
+          {members.length > 0 && (
+            <Box component="span" sx={{ ml: 1, color: 'text.secondary' }}>
+              {members.length}
+            </Box>
+          )}
         </Typography>
         {members.length > 0 && (
           <Button onClick={() => setOpen(true)} sx={{ minHeight: 44, px: 1.5, borderRadius: '8px' }}>

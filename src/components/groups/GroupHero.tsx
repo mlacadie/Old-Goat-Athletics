@@ -72,7 +72,8 @@ export default function GroupHero({
   if (!group.banner) {
     return (
       <Box component="section" sx={{ bgcolor: colors.navyDarker, color: '#fff' }}>
-        <Container maxWidth="lg" sx={{ pt: { xs: 3, md: 5 }, pb: { xs: 5, md: 6 } }}>
+        {/* The top padding clears the fixed Header. */}
+        <Container maxWidth="lg" sx={{ pt: { xs: 12, md: 16 }, pb: { xs: 5, md: 6 } }}>
           {text}
         </Container>
       </Box>
@@ -92,11 +93,13 @@ export default function GroupHero({
     >
       <Box
         sx={{
-          pt: { xs: 3, md: 5 },
+          // Below md the banner sits above the text and takes the Header; from md the text clears it.
+          pt: { xs: 3, md: 16 },
           pb: { xs: 5, md: 6 },
           px: 3,
-          // Line the text up with the page's content column on wide screens.
-          pl: { lg: 'max(24px, calc((100vw - 1200px) / 2 + 24px))' },
+          // Line the text up with the page's content column on wide screens. This column is half the
+          // section, so 100% - 576px puts it 24px inside a centered 1200px Container, scrollbar or not.
+          pl: { lg: 'max(24px, calc(100% - 576px))' },
         }}
       >
         {text}
