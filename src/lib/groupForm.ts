@@ -44,6 +44,7 @@ export type GroupFormField =
   | 'tags'
   | 'links'
   | 'visibility'
+  | 'image'
 
 /** One message per field that needs fixing, plus `form` for anything else. */
 export type GroupFormErrors = Partial<Record<GroupFormField | 'form', string>>

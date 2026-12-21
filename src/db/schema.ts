@@ -41,6 +41,7 @@ export const groups = pgTable('groups', {
   /** Up to MAX_GROUP_LINKS links, each a label and a URL. */
   links: jsonb('links').$type<GroupLink[]>().notNull().default([]),
   image: text('image'),
+  /** Unused: the site has one Group image and no separate banner. */
   banner: text('banner'),
   /**
    * The Group Owner's Clerk user id. Not a foreign key to users, so a Group never depends on its

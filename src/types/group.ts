@@ -38,10 +38,8 @@ export interface Group {
   status: GroupStatus
   /** Website and socials shown on the Group page. Up to MAX_GROUP_LINKS; extras are dropped. */
   links?: GroupLink[]
-  /** Group image shown on the Group card. Falls back to the default Group image when missing. */
+  /** URL of the Group image, on the Group card (or the default Group image without one) and in the Group page's hero. */
   image?: string
-  /** Wide image across the top of the Group page. Falls back to a branded banner when missing. */
-  banner?: string
 }
 
 /** A city some Group already uses. The Add / Edit Group form suggests these so spellings stay consistent. */

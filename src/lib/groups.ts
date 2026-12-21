@@ -6,6 +6,7 @@ import { groups, joinRequests, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
 import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
 import type { GroupInput } from './groupForm'
+import { deleteImage } from './imageStore'
 import { listRequestedGroupIds, newInviteToken } from './joinRequests'
 import { listJoinedGroupIds } from './memberships'
 import { canEditGroup, getGroupRole } from './viewer'
@@ -14,6 +15,9 @@ import { canEditGroup, getGroupRole } from './viewer'
 const RESERVED_IDS = new Set(['new'])
 
 type GroupRow = typeof groups.$inferSelect
+
+/** A Group's fields to save, plus its image: a URL, null for none, or undefined to leave it as it is. */
+type GroupValues = GroupInput & { image?: string | null }
 
 /** Turns a database row into a `Group`: empty columns become missing fields, extra links are dropped. */
 function toGroup(row: GroupRow): Group {
@@ -31,7 +35,6 @@ function toGroup(row: GroupRow): Group {
     status: row.status,
     links: row.links.slice(0, MAX_GROUP_LINKS),
     image: row.image ?? undefined,
-    banner: row.banner ?? undefined,
   }
 }
 
@@ -96,7 +99,7 @@ async function uniqueGroupId(name: string): Promise<string> {
 }
 
 /** Adds a Group owned by `ownerId` and returns its id. Public unless the input says private. */
-export async function createGroup(input: GroupInput, ownerId: string): Promise<string> {
+export async function createGroup(input: GroupValues, ownerId: string): Promise<string> {
   const id = await uniqueGroupId(input.name)
   const visibility = input.visibility ?? 'public'
   await getDb()
@@ -129,7 +132,7 @@ export interface GroupEditor {
  * links to the Group page keep working. Making a Group public drops its pending Requests to join:
  * those Users can now join it themselves.
  */
-export async function updateGroup(id: string, editor: GroupEditor, input: GroupInput): Promise<boolean> {
+export async function updateGroup(id: string, editor: GroupEditor, input: GroupValues): Promise<boolean> {
   const { visibility, ...fields } = input
   const db = getDb()
   const updated = await db
@@ -148,13 +151,18 @@ function editableBy(id: string, editor: GroupEditor) {
 }
 
 /**
- * Deletes a Group and, through the foreign keys, its Memberships and Requests to join, but only if
- * the editor owns it or is a Site Admin. Returns false when there is no such Group or the editor may
- * not delete it.
+ * Deletes a Group, its stored image, and, through the foreign keys, its Memberships and Requests to
+ * join, but only if the editor owns it or is a Site Admin. Returns false when there is no such Group or
+ * the editor may not delete it.
  */
 export async function deleteGroup(id: string, editor: GroupEditor): Promise<boolean> {
-  const deleted = await getDb().delete(groups).where(editableBy(id, editor)).returning({ id: groups.id })
-  return deleted.length > 0
+  const [deleted] = await getDb()
+    .delete(groups)
+    .where(editableBy(id, editor))
+    .returning({ image: groups.image })
+  if (!deleted) return false
+  await deleteImage(deleted.image)
+  return true
 }
 
 /**

@@ -23,10 +23,12 @@ import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import { colors } from '../../theme'
 import { MAX_GROUP_LINKS } from '../../data/groups'
+import { REMOVE_IMAGE } from '../../data/images'
 import { SPORTS, isSport } from '../../data/sports'
 import { GROUP_LIMITS, fieldErrorProps, type GroupFormErrors, type GroupFormResult } from '../../lib/groupForm'
 import type { Group, KnownCity } from '../../types/group'
 import DeleteGroupSection from './DeleteGroupSection'
+import GroupImageField, { type ImageChoice } from './GroupImageField'
 import GroupLocationFields from './GroupLocationFields'
 import { sectionLabelSx } from './styles'
 
@@ -130,6 +132,8 @@ export default function GroupForm({
 }) {
   const [errors, setErrors] = useState<GroupFormErrors>({})
   const [linkRows, setLinkRows] = useState(() => initialLinkRows(group))
+  const [image, setImage] = useState<ImageChoice>()
+  const [isPreparing, startPreparing] = useTransition()
   const [isSaving, startTransition] = useTransition()
   const [isDeleting, startDeleteTransition] = useTransition()
 
@@ -146,6 +150,8 @@ export default function GroupForm({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    // Left out when the image hasn't changed.
+    if (image !== undefined) formData.set('image', image?.file ?? REMOVE_IMAGE)
     startTransition(async () => {
       try {
         const result = await action(formData)
@@ -231,6 +237,15 @@ export default function GroupForm({
               />
             </Stack>
 
+            <GroupImageField
+              savedUrl={group?.image}
+              choice={image}
+              onChoose={setImage}
+              disabled={isSaving || isPreparing}
+              startPreparing={startPreparing}
+              error={errors.image}
+            />
+
             <Stack spacing={2.5}>
               <Typography sx={sectionLabelSx}>Where</Typography>
               <GroupLocationFields group={group} knownCities={knownCities} errors={errors} />
@@ -298,7 +313,7 @@ export default function GroupForm({
               <Button
                 type="submit"
                 variant="contained"
-                disabled={isSaving || isDeleting}
+                disabled={isSaving || isDeleting || isPreparing}
                 sx={{ minHeight: 48 }}
               >
                 {isSaving ? 'Saving…' : submitLabel}
