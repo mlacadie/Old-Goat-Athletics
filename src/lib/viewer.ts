@@ -83,3 +83,13 @@ export function canManageAnnouncements(role: GroupRole, siteAdmin: boolean): boo
 export function canManageEvents(role: GroupRole, siteAdmin: boolean): boolean {
   return canEditGroup(role, siteAdmin)
 }
+
+/** Only the Owner adds photos to their Group gallery and puts them in order. */
+export function canArrangePhotos(role: GroupRole): boolean {
+  return role === 'owner'
+}
+
+/** The Owner removes photos from their Group gallery; Site Admins can on any Group. */
+export function canRemovePhotos(role: GroupRole, siteAdmin: boolean): boolean {
+  return canEditGroup(role, siteAdmin)
+}

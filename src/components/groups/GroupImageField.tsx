@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, type ChangeEvent, type TransitionStartFunction } from 'react'
+import { useState, type TransitionStartFunction } from 'react'
 import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import { colors } from '../../theme'
-import { GROUP_IMAGE_MAX_SIDE, IMAGE_ACCEPT, MAX_PICKED_MB } from '../../data/images'
+import { IMAGE_MAX_SIDE, MAX_PICKED_MB } from '../../data/images'
 import { ImageError, shrinkImage, type ShrunkImage } from '../../lib/shrinkImage'
+import ImagePickButton from '../common/ImagePickButton'
 import { sectionLabelSx } from './styles'
 
 /** What the User chose since opening the form: a new image, null to remove it, or undefined for no change. */
@@ -35,15 +36,11 @@ export default function GroupImageField({
   const shownUrl = choice === undefined ? savedUrl : choice?.previewUrl
   const shownError = pickError ?? error
 
-  const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    // Lets the same file be picked again after removing it.
-    event.target.value = ''
-    if (!file) return
+  const pick = ([file]: File[]) => {
     setPickError(undefined)
     startPreparing(async () => {
       try {
-        onChoose(await shrinkImage(file, GROUP_IMAGE_MAX_SIDE))
+        onChoose(await shrinkImage(file, IMAGE_MAX_SIDE))
       } catch (caught) {
         setPickError(caught instanceof ImageError ? caught.message : 'That image couldn’t be used. Try another one.')
       }
@@ -90,29 +87,12 @@ export default function GroupImageField({
           )}
         </Box>
         <Stack direction="row" spacing={1}>
-          <Button
-            component="label"
-            variant="outlined"
+          <ImagePickButton
+            label={shownUrl ? 'Replace' : 'Upload'}
+            ariaLabel={`${shownUrl ? 'Replace' : 'Upload'} Group image`}
             disabled={disabled}
-            sx={{
-              color: colors.navy,
-              borderColor: colors.navy,
-              minHeight: 44,
-              '&:focus-within': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
-            }}
-          >
-            {shownUrl ? 'Replace' : 'Upload'}
-            <Box
-              component="input"
-              type="file"
-              accept={IMAGE_ACCEPT}
-              aria-label={`${shownUrl ? 'Replace' : 'Upload'} Group image`}
-              disabled={disabled}
-              onChange={handleFile}
-              // Hidden from sight only, so the keyboard can still reach it.
-              sx={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
-            />
-          </Button>
+            onPick={pick}
+          />
           {shownUrl && (
             <Button
               onClick={remove}

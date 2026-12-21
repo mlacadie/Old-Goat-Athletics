@@ -21,7 +21,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #30 | **Site Admin** | Old Goat staff can edit or delete any Group and see every Group's members-only content | Add a Group, Members-only Content | Done |
 | #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Done |
 | #20 | **Group Images** | Owners upload a Group image | Add a Group | Done |
-| #38 | **Group Gallery** | Owners upload a small gallery of photos to preview their Group | Group Images | Planned |
+| #38 | **Group Gallery** | Owners upload a small gallery of photos to preview their Group | Group Images | Done |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
 | #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Done |
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
@@ -166,7 +166,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 **What it is:** Group Owners upload a few photos to a small **Group gallery** on their Group page, so Visitors and Users can get a feel for the Group before they join.
 
-- The Owner adds, reorders, and removes up to 6 photos from the Group page or **Edit Group**. No captions.
+- The Owner adds, reorders, and removes up to 6 photos from the Group page. No captions.
 - The Group page shows the gallery as a small grid or strip. Clicking a photo opens it larger.
 - Site Admins can remove any Group's photos.
 - Stored the same way as **Group Images** (**Vercel Blob**), with the same file types and size limit. Removing a photo deletes its file. A `group_photos` table holds group, URL, position, and created at.

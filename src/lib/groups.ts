@@ -6,6 +6,7 @@ import { groups, joinRequests, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
 import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
 import type { GroupInput } from './groupForm'
+import { listGroupPhotos } from './groupPhotos'
 import { deleteImage } from './imageStore'
 import { listRequestedGroupIds, newInviteToken } from './joinRequests'
 import { listJoinedGroupIds } from './memberships'
@@ -151,17 +152,19 @@ function editableBy(id: string, editor: GroupEditor) {
 }
 
 /**
- * Deletes a Group, its stored image, and, through the foreign keys, its Memberships and Requests to
- * join, but only if the editor owns it or is a Site Admin. Returns false when there is no such Group or
- * the editor may not delete it.
+ * Deletes a Group, its image files, and, through the foreign keys, everything stored with it
+ * (Memberships, Requests to join, Group gallery photos, and so on), but only if the editor owns it or
+ * is a Site Admin. Returns false when there is no such Group or the editor may not delete it.
  */
 export async function deleteGroup(id: string, editor: GroupEditor): Promise<boolean> {
+  // Their rows go with the Group, so note where the files are first.
+  const photos = await listGroupPhotos(id)
   const [deleted] = await getDb()
     .delete(groups)
     .where(editableBy(id, editor))
     .returning({ image: groups.image })
   if (!deleted) return false
-  await deleteImage(deleted.image)
+  await Promise.all([deleted.image, ...photos.map((photo) => photo.url)].map(deleteImage))
   return true
 }
 

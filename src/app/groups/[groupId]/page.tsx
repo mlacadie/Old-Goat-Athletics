@@ -2,14 +2,17 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import GroupPage from '../../../components/groups/GroupPage'
 import { easternNow } from '../../../lib/easternTime'
+import { listGroupPhotos } from '../../../lib/groupPhotos'
 import { getGroup, getInviteToken } from '../../../lib/groups'
 import { hasRequested } from '../../../lib/joinRequests'
 import { getMembersOnlyContent } from '../../../lib/membersOnly'
 import { hasJoined } from '../../../lib/memberships'
 import {
+  canArrangePhotos,
   canEditGroup,
   canManageAnnouncements,
   canManageEvents,
+  canRemovePhotos,
   canSeeGroup,
   getCurrentUserId,
   getGroupRole,
@@ -83,7 +86,8 @@ export default async function Page({ params, searchParams }: Props) {
   // Owners are Members by owning the Group, so only look up a Membership for other Users.
   const joined = userId !== null && userId !== group.ownerId && (await hasJoined(userId, group.id))
   const role = getGroupRole(group, userId, joined)
-  const [membersOnly, access] = await Promise.all([
+  const [photos, membersOnly, access] = await Promise.all([
+    listGroupPhotos(group.id),
     // Null for non-members (Site Admins excepted), so members-only content is never sent to them.
     getMembersOnlyContent(group, role, userId, siteAdmin),
     getPrivateGroupAccess(group, role, userId, invite),
@@ -95,10 +99,13 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <GroupPage
       group={group}
+      photos={photos}
       role={role}
       canEdit={canEditGroup(role, siteAdmin)}
       canManageAnnouncements={canManageAnnouncements(role, siteAdmin)}
       canManageEvents={canManageEvents(role, siteAdmin)}
+      canArrangePhotos={canArrangePhotos(role)}
+      canRemovePhotos={canRemovePhotos(role, siteAdmin)}
       siteAdmin={siteAdmin}
       membersOnly={membersOnly}
       access={access}
