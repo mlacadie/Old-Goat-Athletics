@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { boolean, check, date, index, jsonb, pgTable, primaryKey, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { GroupLink } from '../types/group'
 import type { NotificationMessage } from '../types/notification'
 
@@ -222,5 +222,29 @@ export const notifications = pgTable(
     index('notifications_batch_key_idx').on(table.batchKey),
     // Whether a Group's Owner already heard about something.
     index('notifications_group_id_source_idx').on(table.groupId, table.source),
+  ],
+)
+
+/**
+ * A photo in a Group's Group gallery, added by the Group Owner and seen by everyone who can see the
+ * Group page. Up to MAX_GROUP_PHOTOS per Group. Rows go away with their Group; the files they point to
+ * are deleted by the code that deletes the row.
+ */
+export const groupPhotos = pgTable(
+  'group_photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    /** The file in Vercel Blob. */
+    url: text('url').notNull(),
+    /** Photos show lowest first. Removing one leaves a gap, which is fine. */
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    // A Group's photos in order.
+    index('group_photos_group_id_position_idx').on(table.groupId, table.position),
   ],
 )

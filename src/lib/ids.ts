@@ -1,6 +1,6 @@
 /** Checks for values server actions get from the browser, which may send anything. */
 
-/** Announcement and Event ids are UUIDs; anything else can't be one, so it's refused before the database sees it. */
+/** Announcement, Event, and photo ids are UUIDs; anything else can't be one, so it's refused before the database sees it. */
 export function isUuid(value: string): boolean {
   return /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value)
 }

@@ -24,3 +24,6 @@ export function invitePath(groupId: string, token: string): string {
 export function editGroupPath(groupId: string): string {
   return `${groupPath(groupId)}/edit`
 }
+
+/** The most photos a Group gallery holds. */
+export const MAX_GROUP_PHOTOS = 6

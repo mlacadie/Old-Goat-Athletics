@@ -1,9 +1,10 @@
 import { Box, Chip, Container, Stack, Typography } from '@mui/material'
 import { colors } from '../../theme'
-import type { Group, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
+import type { Group, GroupPhoto, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
 import type { DateKey, TimeOfDay } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
 import ApprovalNotice from './ApprovalNotice'
+import GroupGallery from './GroupGallery'
 import GroupHero from './GroupHero'
 import { GroupMembershipProvider } from './GroupMembership'
 import GroupLinks from './GroupLinks'
@@ -14,6 +15,8 @@ import { bodyTextColor, hairline } from './styles'
 
 interface Props {
   group: Group
+  /** The Group gallery, which everyone sees. */
+  photos: GroupPhoto[]
   role: GroupRole
   /** The viewer is the Owner or a Site Admin, so the hero offers Edit Group. */
   canEdit: boolean
@@ -21,6 +24,10 @@ interface Props {
   canManageAnnouncements: boolean
   /** The viewer is the Owner or a Site Admin, so can add, edit, cancel, and delete Events. */
   canManageEvents: boolean
+  /** The viewer is the Owner, so can add and reorder photos in the Group gallery. */
+  canArrangePhotos: boolean
+  /** The viewer is the Owner or a Site Admin, so can remove photos from the Group gallery. */
+  canRemovePhotos: boolean
   /** Site Admins can approve or reject a Group waiting for approval right from its page. */
   siteAdmin: boolean
   /** Null unless the viewer is a Member, the Owner, or a Site Admin. */
@@ -33,17 +40,20 @@ interface Props {
 }
 
 /**
- * One Group's page: its public info for everyone, then the members-only area (locked for
- * non-members). On a private Group, non-members get the private Group lock in its place instead.
+ * One Group's page: its public info and Group gallery for everyone, then the members-only area
+ * (locked for non-members). On a private Group, non-members get the private Group lock in its place instead.
  * While the Group waits for approval (or was rejected), its Owner and Site Admins, the only people
  * who can see it, get a notice under the hero.
  */
 export default function GroupPage({
   group,
+  photos,
   role,
   canEdit,
   canManageAnnouncements,
   canManageEvents,
+  canArrangePhotos,
+  canRemovePhotos,
   siteAdmin,
   membersOnly,
   access,
@@ -91,6 +101,13 @@ export default function GroupPage({
             {links.length > 0 && <GroupLinks links={links} />}
           </Container>
         </Box>
+        <GroupGallery
+          groupId={group.id}
+          groupName={group.name}
+          photos={photos}
+          canArrange={canArrangePhotos}
+          canRemove={canRemovePhotos}
+        />
         <Box sx={{ bgcolor: colors.bone }}>
           <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 6 }, pb: { xs: 8, md: 12 } }}>
             {access && membersOnly === null ? (

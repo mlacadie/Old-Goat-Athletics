@@ -99,6 +99,13 @@
       "when": 1797811424850,
       "tag": "0013_create_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797816277616,
+      "tag": "0014_create_group_photos",
+      "breakpoints": true
     }
   ]
 }

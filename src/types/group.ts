@@ -207,3 +207,9 @@ export interface PrivateGroupRequests {
   /** The invite link's path, e.g. "/groups/old-goat-track-club?invite=abc". The page adds the site. */
   invitePath: string
 }
+
+/** A photo in a Group's Group gallery. */
+export interface GroupPhoto {
+  id: string
+  url: string
+}
