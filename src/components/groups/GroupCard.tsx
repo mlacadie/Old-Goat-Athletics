@@ -73,7 +73,8 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
       </Box>
 
       <Stack spacing={1} sx={{ p: 3, pt: 2.75, flexGrow: 1 }}>
-        <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        {/* One line of chips, so a Group with several chips isn't a taller card. */}
+        <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'nowrap', overflow: 'hidden' }}>
           <Chip
             label={group.sport}
             size="small"
@@ -91,18 +92,36 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
             />
           )}
         </Stack>
-        <Typography variant="h5" component="h2" sx={{ color: colors.navyDarker, fontSize: '1.25rem' }}>
+        <Typography variant="h5" component="h2" noWrap title={group.name} sx={{ color: colors.navyDarker, fontSize: '1.25rem' }}>
           {group.name}
         </Typography>
-        {location && (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
-            <LocationOnIcon fontSize="small" />
-            <Typography sx={{ fontSize: '0.9rem' }}>{location}</Typography>
-          </Stack>
-        )}
-        <Typography sx={{ color: 'text.secondary', fontSize: '0.95rem', lineHeight: 1.65, flexGrow: 1 }}>
-          {group.description}
-        </Typography>
+        {/* The location row keeps its space even when empty, so every card is the same height. */}
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary', minHeight: 24 }}>
+          {location && (
+            <>
+              <LocationOnIcon fontSize="small" />
+              <Typography noWrap sx={{ fontSize: '0.9rem' }}>{location}</Typography>
+            </>
+          )}
+        </Stack>
+        {/* Long descriptions are cut to a few lines so every card in a row stays the same size. */}
+        <Box sx={{ flexGrow: 1 }}>
+          <Typography
+            sx={{
+              color: 'text.secondary',
+              fontSize: '0.95rem',
+              lineHeight: 1.65,
+              // Always take up the full 3 lines, so short descriptions don't make a shorter card.
+              minHeight: `${3 * 1.65}em`,
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: 3,
+              overflow: 'hidden',
+            }}
+          >
+            {group.description}
+          </Typography>
+        </Box>
         <Stack direction="row" spacing={1.25} sx={{ pt: 1.5 }}>
           <Button
             component={Link}

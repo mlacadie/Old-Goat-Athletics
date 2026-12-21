@@ -39,7 +39,7 @@ export const heroOutlinedButtonSx = {
 } as const
 
 /** A Group card's action buttons (View Group, Join, Request to join), which share its width. */
-export const cardActionButtonSx = { flex: 1, px: 2 } as const
+export const cardActionButtonSx = { flex: 1, px: 2, whiteSpace: 'nowrap' } as const
 
 /** The button in the members-only join prompt and the private Group lock. */
 export const promptButtonSx = { ...groupButtonShape, minHeight: 48, px: 3 } as const
