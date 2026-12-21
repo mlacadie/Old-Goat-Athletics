@@ -3,8 +3,8 @@ import { and, asc, eq, gte, ne } from 'drizzle-orm'
 import { getDb } from '../db'
 import { events } from '../db/schema'
 import type { GroupEvent } from '../types/group'
-import type { DateKey } from './calendar'
-import { easternYesterday } from './easternTime'
+import { eventIsOver, type DateKey } from './calendar'
+import { easternNow, easternYesterday } from './easternTime'
 import type { EventInput } from './eventForm'
 
 /** The most upcoming Events a Group page loads. */
@@ -16,6 +16,17 @@ const MAX_UPCOMING_EVENTS = 200
  */
 export function upcomingFrom(now: Date = new Date()): DateKey {
   return easternYesterday(now)
+}
+
+const PACIFIC_BEHIND_EASTERN_MS = 3 * 60 * 60 * 1000
+
+/**
+ * Whether an Event is over, so there's nothing left to tell Members. Its times are the Group's local
+ * time, in a time zone we don't know, so this waits until it's over in US Pacific time.
+ */
+export function isOverEverywhere(event: Pick<GroupEvent, 'date' | 'startTime' | 'endTime'>): boolean {
+  const { today, time } = easternNow(new Date(Date.now() - PACIFIC_BEHIND_EASTERN_MS))
+  return eventIsOver(event, today, time)
 }
 
 /** "18:30" for the database's "18:30:00". */

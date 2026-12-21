@@ -2,8 +2,8 @@ import 'server-only'
 import type { GroupEvent } from '../types/group'
 import type { NotificationDetail } from '../types/notification'
 import type { AnnouncementInput } from './announcementForm'
-import { eventIsOver, formatDay, formatTimeRange } from './calendar'
-import { easternNow } from './easternTime'
+import { formatDay, formatTimeRange } from './calendar'
+import { isOverEverywhere } from './events'
 import { notify } from './notifications'
 import { getUserDisplayName } from './users'
 
@@ -35,17 +35,6 @@ function whenText(event: GroupEvent): string {
   return `${formatDay(event.date)}, ${formatTimeRange(event.startTime, event.endTime)}`
 }
 
-const PACIFIC_BEHIND_EASTERN_MS = 3 * 60 * 60 * 1000
-
-/**
- * Whether an Event is over, so there's nothing left to tell Members. Its times are the Group's local
- * time, in a time zone we don't know, so this waits until it's over in US Pacific time.
- */
-function isOver(event: GroupEvent): boolean {
-  const { today, time } = easternNow(new Date(Date.now() - PACIFIC_BEHIND_EASTERN_MS))
-  return eventIsOver(event, today, time)
-}
-
 /** Tells a Group's Members about one of its Events, unless it's over. */
 async function notifyAboutEvent(
   groupId: string,
@@ -53,7 +42,7 @@ async function notifyAboutEvent(
   event: GroupEvent,
   write: (groupName: string) => { subject: string; intro: string; details?: NotificationDetail[] },
 ): Promise<void> {
-  if (isOver(event)) return
+  if (isOverEverywhere(event)) return
   await notify({
     groupId,
     source: `event:${event.id}`,
@@ -66,6 +55,7 @@ async function notifyAboutEvent(
         { label: 'Where', text: event.location },
       ],
       body: event.description,
+      event: { date: event.date, startTime: event.startTime, endTime: event.endTime },
       ...write(groupName),
     }),
   })

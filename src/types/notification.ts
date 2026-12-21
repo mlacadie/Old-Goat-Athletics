@@ -1,3 +1,5 @@
+import type { GroupEvent } from './group'
+
 /** One labelled fact in a Notification, e.g. When: "Thu, Dec 17, 6:30 PM". */
 export interface NotificationDetail {
   label: string
@@ -15,6 +17,8 @@ export interface NotificationMessage {
   details?: NotificationDetail[]
   /** Line breaks are kept. */
   body?: string
+  /** When the Event it's about is, so it isn't sent once that's over. Not shown. */
+  event?: Pick<GroupEvent, 'date' | 'startTime' | 'endTime'>
   /** This copy is for whoever posted it, so they know it went out. Set when it's queued. */
   isPosterCopy?: boolean
 }

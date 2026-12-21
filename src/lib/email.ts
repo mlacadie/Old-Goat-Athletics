@@ -17,6 +17,8 @@ export interface EmailConfig {
   from: string
   /** When set, every email goes to this address instead of to Users. */
   testTo?: string
+  /** Which kind of site is sending: `production`, `preview`, or `development`. */
+  environment: string
 }
 
 /**
@@ -31,7 +33,7 @@ export function getEmailConfig(): EmailConfig | null {
   const from = EMAIL_FROM || (testTo && 'Old Goat Athletics <onboarding@resend.dev>')
   if (!apiKey || !from) return null
   if (VERCEL_ENV !== 'production' && !testTo) return null
-  return { apiKey, from, testTo }
+  return { apiKey, from, testTo, environment: VERCEL_ENV || 'development' }
 }
 
 export interface Email {
@@ -81,10 +83,13 @@ async function tryBatch(config: EmailConfig, emails: Email[], key: string): Prom
 }
 
 /**
- * Sends up to `MAX_EMAILS_PER_BATCH` emails, trying a few times. Resend remembers `key` for 24 hours,
- * so sending the same batch again with it within that time never delivers it twice.
+ * Sends up to `MAX_EMAILS_PER_BATCH` emails, trying a few times. Resend remembers the key for 24 hours,
+ * so sending the same batch again with it within that time never delivers it twice. Previews copy the
+ * live site's queue, so the key also says which kind of site sent it: a preview's test emails must
+ * never make Resend think the live site's were sent.
  */
-export async function sendBatch(config: EmailConfig, emails: Email[], key: string): Promise<BatchResult> {
+export async function sendBatch(config: EmailConfig, emails: Email[], batchKey: string): Promise<BatchResult> {
+  const key = `${config.environment}-${batchKey}`
   let result = await tryBatch(config, emails, key)
   for (const delay of RETRY_DELAYS_MS) {
     if (result !== 'later') break

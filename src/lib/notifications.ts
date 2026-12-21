@@ -6,13 +6,14 @@ import { getDb } from '../db'
 import { groups, memberships, notifications, users } from '../db/schema'
 import type { NotificationMessage } from '../types/notification'
 import { getEmailConfig, MAX_EMAILS_PER_BATCH, sendBatch, type EmailConfig } from './email'
+import { isOverEverywhere } from './events'
 import { getGroup } from './groups'
 import { renderNotificationEmail } from './notificationEmail'
 
 /**
  * Notifications are queued in the database, one row per User, then sent right after the page responds.
- * Any that fail stay queued, and go out with the next Notification or the daily job, whichever comes
- * first.
+ * Any that fail stay queued, and go out with the next Notification or the twice-daily job,
+ * whichever comes first.
  */
 
 interface NewNotification {
@@ -35,8 +36,25 @@ const isFresh = sql`${notifications.createdAt} > now() - interval '24 hours'`
 /** Nobody is sending it now: never picked up, or picked up a while ago by a sender that didn't finish. */
 const isUnclaimed = sql`(${notifications.claimedAt} is null or ${notifications.claimedAt} < now() - interval '5 minutes')`
 
+/**
+ * Nothing newer has been said about the same thing (an Event changed or cancelled since), and an
+ * Announcement hasn't been deleted. A deleted Event needs no check: deleting one sends a newer
+ * Notification, whose own Event is already gone.
+ */
+const isCurrent = sql`not exists (
+    select 1 from notifications newer
+    where newer.group_id = ${notifications.groupId} and newer.source = ${notifications.source}
+      and newer.created_at > ${notifications.createdAt}
+  ) and (${notifications.source} not like 'announcement:%' or exists (
+    select 1 from announcements a
+    where a.group_id = ${notifications.groupId} and 'announcement:' || a.id::text = ${notifications.source}
+  ))`
+
 /** The most batches one run sends, so it always ends. */
 const MAX_BATCHES_PER_RUN = 100
+
+/** The wait between batches in one run, to stay under Resend's limit on requests per second. */
+const BATCH_GAP_MS = 500
 
 async function queueNotification(notification: NewNotification): Promise<void> {
   const { groupId, source, audience, write, posterId = '', oncePerDay = false } = notification
@@ -99,7 +117,10 @@ async function claimBatch(): Promise<string | undefined> {
   return claimed?.batchKey
 }
 
-/** What it takes to send a batch, and whether each User still wants theirs. Always in the same order, so a retry matches. */
+/**
+ * What it takes to send a batch, and whether each one should still go: the User wants it, and it's
+ * still current. Always in the same order, so a retry matches.
+ */
 function loadBatch(batchKey: string) {
   return getDb()
     .select({
@@ -110,6 +131,7 @@ function loadBatch(batchKey: string) {
       displayName: users.displayName,
       unsubscribeToken: users.unsubscribeToken,
       wanted: sql<boolean>`${users.emailNotifications} and (${groups.ownerId} = ${users.id} or coalesce(not ${memberships.muted}, false))`,
+      current: sql<boolean>`${isCurrent}`,
     })
     .from(notifications)
     .innerJoin(users, eq(users.id, notifications.userId))
@@ -127,13 +149,28 @@ async function setStatus(ids: string[], status: 'sent' | 'failed' | 'skipped'): 
     .where(inArray(notifications.id, ids))
 }
 
+/**
+ * Splits a refused batch into two, to be sent separately. One bad address fails its whole batch, so
+ * halving until it's alone finds it in a few sends, and everyone else still gets theirs.
+ */
+async function splitBatch(ids: string[]): Promise<void> {
+  const firstHalf = ids.slice(0, Math.ceil(ids.length / 2))
+  await getDb()
+    .update(notifications)
+    .set({
+      batchKey: sql`case when ${inArray(notifications.id, firstHalf)} then ${randomUUID()}::text else ${randomUUID()}::text end`,
+      claimedAt: null,
+    })
+    .where(inArray(notifications.id, ids))
+}
+
 /** Sends one claimed batch. Returns false when there's no point sending any more for now. */
 async function sendClaimedBatch(config: EmailConfig, batchKey: string): Promise<boolean> {
   const rows = await loadBatch(batchKey)
   const skipped: string[] = []
   const ids: string[] = []
-  const emails = rows.flatMap(({ id, message, groupId, email, displayName, unsubscribeToken, wanted }) => {
-    if (!wanted || !email) {
+  const emails = rows.flatMap(({ id, message, groupId, email, displayName, unsubscribeToken, wanted, current }) => {
+    if (!wanted || !current || !email || (message.event && isOverEverywhere(message.event))) {
       skipped.push(id)
       return []
     }
@@ -150,11 +187,7 @@ async function sendClaimedBatch(config: EmailConfig, batchKey: string): Promise<
   } else if (result === 'refused' && ids.length === 1) {
     await setStatus(ids, 'failed')
   } else if (result === 'refused') {
-    // One bad address fails the whole batch, so queue each to be sent on its own.
-    await getDb()
-      .update(notifications)
-      .set({ batchKey: sql`${notifications.id}::text`, claimedAt: null })
-      .where(inArray(notifications.id, ids))
+    await splitBatch(ids)
   }
   return result !== 'stop'
 }
@@ -165,11 +198,13 @@ export async function sendQueuedNotifications(): Promise<void> {
   if (!config) return
   for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
     const batchKey = await claimBatch()
-    if (!batchKey || !(await sendClaimedBatch(config, batchKey))) return
+    if (!batchKey) return
+    if (batch > 0) await new Promise((resolve) => setTimeout(resolve, BATCH_GAP_MS))
+    if (!(await sendClaimedBatch(config, batchKey))) return
   }
 }
 
-/** Gives up on Notifications too old to send, and deletes ones from over a month ago. Run daily. */
+/** Gives up on Notifications too old to send, and deletes ones from over a month ago. Run twice a day. */
 export async function cleanUpNotifications(): Promise<void> {
   const db = getDb()
   await db

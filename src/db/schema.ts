@@ -207,7 +207,7 @@ export const notifications = pgTable(
      * sending them again if that request is retried.
      */
     batchKey: text('batch_key').notNull(),
-    /** `skipped`: by the time it was sent, the User had left, muted the Group, or turned email off. */
+    /** `skipped`: by the time it was sent, the User had left, muted the Group, or turned email off, or it was out of date. */
     status: text('status', { enum: ['queued', 'sent', 'failed', 'skipped'] }).notNull().default('queued'),
     /** When a sender last picked it up, so two never send the same one at once. */
     claimedAt: timestamp('claimed_at', { withTimezone: true }),
