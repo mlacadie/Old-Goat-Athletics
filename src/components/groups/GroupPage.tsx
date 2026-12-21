@@ -3,6 +3,7 @@ import { colors } from '../../theme'
 import type { Group, GroupPhoto, MembersOnlyContent, PrivateGroupAccess } from '../../types/group'
 import type { DateKey, TimeOfDay } from '../../lib/calendar'
 import type { GroupRole } from '../../lib/viewer'
+import AboutDrawer from './AboutDrawer'
 import ApprovalNotice from './ApprovalNotice'
 import GroupGallery from './GroupGallery'
 import GroupHero from './GroupHero'
@@ -11,7 +12,7 @@ import GroupLinks from './GroupLinks'
 import { GroupJoinRequestProvider } from './JoinRequestButton'
 import MembersOnlySection from './MembersOnlySection'
 import PrivateGroupLock from './PrivateGroupLock'
-import { bodyTextColor, hairline } from './styles'
+import { bodyTextColor } from './styles'
 
 interface Props {
   group: Group
@@ -71,11 +72,12 @@ export default function GroupPage({
         {group.status !== 'approved' && (
           <ApprovalNotice groupId={group.id} groupName={group.name} status={group.status} siteAdmin={siteAdmin} />
         )}
-        <Box component="section" aria-label={`About ${group.name}`} sx={{ bgcolor: '#fff', borderBottom: hairline }}>
+        <AboutDrawer groupName={group.name}>
           <Container
             maxWidth="lg"
             sx={{
-              py: { xs: 4, md: 5 },
+              pt: { xs: 4, md: 5 },
+              pb: { xs: 1, md: 2 },
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 2fr) minmax(0, 1fr)' },
               gap: { xs: 4, md: 8 },
@@ -115,7 +117,7 @@ export default function GroupPage({
               </Stack>
             )}
           </Container>
-        </Box>
+        </AboutDrawer>
         <Box sx={{ bgcolor: colors.bone }}>
           <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 6 }, pb: { xs: 8, md: 12 } }}>
             {access && membersOnly === null ? (
