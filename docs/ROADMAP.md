@@ -20,7 +20,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #3 | **Add a Group** | Signed-in Users add their own Group to the directory | Accounts | Done |
 | #30 | **Site Admin** | Old Goat staff can edit or delete any Group and see every Group's members-only content | Add a Group, Members-only Content | Done |
 | #19 | **Group Approval** | A Site Admin approves new Groups before they're listed. **Needed before launch.** | Add a Group | Done |
-| #20 | **Group Images** | Owners upload a Group image and Group banner | Add a Group | Planned |
+| #20 | **Group Images** | Owners upload a Group image | Add a Group | Done |
 | #38 | **Group Gallery** | Owners upload a small gallery of photos to preview their Group | Group Images | Planned |
 | #4 | **Joining** | Users join/leave Groups and become Members | Accounts, Group Pages | Done |
 | #37 | **Private Groups** | Owners make a Group public (anyone joins) or private (invite or request to join) | Joining, Add a Group | Done |
@@ -97,7 +97,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Group page shows **public info**: name, sport, location, description, tags, and up to 3 **Group links** (website, socials). Links replace the old single `website` field.
 - Every Group has a required Owner (`ownerId`). Existing Groups are owned by the Site Admin until claimed. The page works out the viewer's role (Visitor, User, Member, Owner) on the server so later features can add members-only content and Owner controls by role.
 - Built from design **G** in [Groups Page Designs](https://claude.ai/artifact/V31KU4Zmjb31sPajZsLQ6d#artboard-GroupLinks), public parts only.
-- The Group page has a banner across the top: the Group banner if one exists (from **Add a Group**), otherwise a branded banner using the default Group image (`public/logos/OGTC_OGoatG_KC.svg`).
+- The Group page has a navy hero across the top, with the Group image on its right side if one exists (from **Group Images**).
 - Space is reserved for members-only content (filled in by later features).
 - Unknown Group ids show a friendly "Group not found" page.
 
@@ -113,7 +113,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - **Sport** is picked from a set list of sports that we maintain, not typed in, so the Groups page's sport filter stays clean (no "Running" and "running" as separate pills). **Other** is always the last option in the list. The list lives in the code (e.g. `src/data/sports.ts`) and grows as new sports come up.
 - The Group Owner can edit their Group's info and links later, from **Edit Group** on the Group page.
 - New Groups appear on the Groups page with the existing ones, **right away**. Approval comes later with **Group Approval**.
-- Group image and banner uploads are split out into **Group Images**.
+- Group image uploads are split out into **Group Images**.
 - The three Groups that were in `clubs.json` are test placeholders owned by `"site-admin"`. There is no claiming flow.
 
 **Done when:** a User can add a Group, see it on the Groups page, open its Group page, and edit it.
@@ -152,22 +152,25 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 ## 3c. Group Images
 
-**What it is:** Group Owners upload an optional **Group image** (shown on the Group card and Group page) and an optional **Group banner** (shown across the top of the Group page) when adding or editing a Group. Without them the default Group image (`public/logos/OGTC_OGoatG_KC.svg`) is used, as today.
+**What it is:** Group Owners upload an optional **Group image** when adding or editing a Group. It shows on the Group card and large on the right side of the Group page's hero. Without one, the card uses the default Group image (`public/logos/OGTC_OGoatG_KC.svg`) and the hero is plain navy.
 
-- Likely stored in **Vercel Blob** (a Blob store in Vercel adds `BLOB_READ_WRITE_TOKEN`).
+- One image only: there is no separate Group banner.
+- Stored in **Vercel Blob** (public store, `BLOB_READ_WRITE_TOKEN`).
+- JPG, PNG, or WebP up to 10 MB, shrunk in the browser before uploading. No crop tool: images are cropped from the center to fit.
+- No moderation step. Site Admins can replace or remove any Group's image from **Edit Group**.
 - Replacing or removing an image deletes the old file.
 
-**Done when:** an Owner can add, replace, and remove their Group's image and banner, and they show on the Group card and Group page.
+**Done when:** an Owner can add, replace, and remove their Group's image, and it shows on the Group card and Group page.
 
 ## 3d. Group Gallery
 
 **What it is:** Group Owners upload a few photos to a small **Group gallery** on their Group page, so Visitors and Users can get a feel for the Group before they join.
 
-- The Owner adds, captions (optional), reorders, and removes photos from the Group page or **Edit Group**.
+- The Owner adds, reorders, and removes up to 6 photos from the Group page or **Edit Group**. No captions.
 - The Group page shows the gallery as a small grid or strip. Clicking a photo opens it larger.
 - Site Admins can remove any Group's photos.
-- Stored the same way as **Group Images** (likely **Vercel Blob**). Removing a photo deletes its file. A `group_photos` table holds group, URL, caption, position, and created at.
-- **Open:** Is the gallery public info (a preview for everyone) or members-only? How many photos per Group, and what file types, size, and crop (shared with open question 14)? Can Members add photos, or only the Owner? Do photos need Site Admin moderation?
+- Stored the same way as **Group Images** (**Vercel Blob**), with the same file types and size limit. Removing a photo deletes its file. A `group_photos` table holds group, URL, position, and created at.
+- **Decided:** the gallery is public info, on private Groups too. Only the Owner adds photos. No moderation step. Photos are cropped from the center in the grid and shown whole when opened.
 
 **Done when:** an Owner can add, reorder, and remove photos in their Group gallery, and the gallery shows on the Group page.
 
@@ -300,7 +303,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - "Add your Group" on the Groups page, which asks Visitors to sign in first
 - The Groups page layout from design A is built (see [ARCHITECTURE.md](ARCHITECTURE.md)); its View Group, Join, and Add your Group buttons get wired up by **Group Pages**, **Joining**, and **Add a Group**
 - Design directions to choose from (photo cards, directory list, badge cards, plus the Group page banner): [Groups Page Designs](https://claude.ai/artifact/V31KU4Zmjb31sPajZsLQ6d)
-- Group page: design **C1** is chosen and built, replacing design G: a navy hero with the Group banner on its right half (full-width navy without one), the About row with tag chips and Group links as a short list, then for Members the **next two weeks** above a ticket-shaped **Next up**, Announcements in one panel, and the Members list in two columns with the Member count by its heading; the month **Calendar** opens in a dialog. Non-members get one join prompt in place of the members-only area. Owner controls sit beside the parts they change (Add an Event by the strip, New Announcement by Announcements, Edit Group in the hero), so the Owner toolbar strip from design G is dropped. The Groups page keeps its current layout
+- Group page: design **C1** is chosen and built, replacing design G: a navy hero with the Group image on its right side (full-width navy without one), the About row with tag chips and Group links as a short list, then for Members the **next two weeks** above a ticket-shaped **Next up**, Announcements in one panel, and the Members list in two columns with the Member count by its heading; the month **Calendar** opens in a dialog. Non-members get one join prompt in place of the members-only area. Owner controls sit beside the parts they change (Add an Event by the strip, New Announcement by Announcements, Edit Group in the hero), so the Owner toolbar strip from design G is dropped. The Groups page keeps its current layout
 - Group page: clear split between public info and members-only content; placement of Join / Leave and the sign in / join prompt
 - Owner-only controls (edit Group, post Announcement, add Event) that don't clutter the Member view
 
@@ -334,14 +337,14 @@ Notification ──> User (recipient), Announcement | Event (source)
 | Entity | Key fields |
 | --- | --- |
 | **User** | id, display name, email, phone (optional), notification preferences, created at |
-| **Group** | id (slug), name, sport, city, state, country, description, tags, visibility (public / private), invite token (private Groups only), links (up to 3, each label + URL), image (optional), banner (optional), owner (User, required), created at |
+| **Group** | id (slug), name, sport, city, state, country, description, tags, visibility (public / private), invite token (private Groups only), links (up to 3, each label + URL), image (optional), owner (User, required), created at |
 | **Join request** | user, group, requested at. Stored in the `join_requests` table: at most one pending per User and Group. Approving makes a Membership; declining deletes it. |
 | **Membership** | user, group, joined at. Stored in the `memberships` table. The Owner has no Membership (ownership is `Group.owner`); a role column (e.g. co-admins) may come later. |
 | **Announcement** | id, group, author, title, body, created at, edited at. Stored in the `announcements` table. |
 | **Event** | id, group, author, title, description, location, date, start time, end time (optional), cancelled, created/updated at. Stored in the `events` table, in the Group's local time. |
 | **Notification** | id, recipient, source (Announcement/Event), channel, sent at, status |
 
-Groups are stored in the `groups` table (see [ARCHITECTURE.md](ARCHITECTURE.md)). `image` and `banner` are optional, so Groups without them use the default Group image.
+Groups are stored in the `groups` table (see [ARCHITECTURE.md](ARCHITECTURE.md)). `image` is optional; Groups without one use the default Group image.
 
 ## Technical direction
 
@@ -356,7 +359,7 @@ From **Accounts** onward we also need:
 - **Server-side access control** for members-only content, enforced in Next.js server code and/or database rules.
 - **Email and SMS delivery** for Notifications.
 
-**Decided with Accounts:** **Clerk** for authentication and **Neon** Postgres (with Drizzle ORM) for the database, both through the Vercel Marketplace. Group images and banners will likely use **Vercel Blob** (decide with **Add a Group**).
+**Decided with Accounts:** **Clerk** for authentication and **Neon** Postgres (with Drizzle ORM) for the database, both through the Vercel Marketplace. Group images are stored in **Vercel Blob** (decided with **Group Images**).
 
 **Decided with Notifications:** **Resend** for email. No SMS service chosen yet.
 
@@ -377,4 +380,4 @@ Decide these before or while building the feature in brackets.
 11. ~~**[Next.js Migration]** Is there a custom domain to move?~~ No domain yet; the site uses its Vercel URL for now.
 12. **[Shopify Store]** Does the Shopify store already exist? Link out or show products on the site? Do Members get perks?
 13. **[Site Redesign]** Should signed-in Users get a different Home page?
-14. **[Group Images]** Where are uploaded Group images and banners stored, and what are the limits (file types, max size, crop or aspect ratio)? Do they need moderation?
+14. ~~**[Group Images]** Where are uploaded Group images stored, and what are the limits (file types, max size, crop or aspect ratio)? Do they need moderation?~~ Vercel Blob. JPG, PNG, or WebP up to 10 MB, cropped from the center to fit. No moderation step; Site Admins can remove any image.

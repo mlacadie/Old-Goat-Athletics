@@ -5,7 +5,7 @@ import type { GroupRole } from '../../lib/viewer'
 import AllGroupsLink from './AllGroupsLink'
 import GroupActions from './GroupActions'
 
-/** The name, place, and actions: the whole hero without a banner, its left half with one. */
+/** The name, place, and actions: the whole hero without a Group image, its left half with one. */
 function HeroText({
   group,
   role,
@@ -52,8 +52,9 @@ function HeroText({
 
 /**
  * The top of a Group page on navy: All Groups, then the sport, place, and whether it's private, the
- * Group's name, and what the viewer can do (see `GroupActions`). A Group with a banner shows it on
- * the right half; without one, the text spans the whole hero.
+ * Group's name, and what the viewer can do (see `GroupActions`). A Group with a Group image shows it
+ * large on the right, nearly filling its half of the hero (above the text on phones); without one, the
+ * text spans the whole hero.
  */
 export default function GroupHero({
   group,
@@ -69,7 +70,7 @@ export default function GroupHero({
 }) {
   const text = <HeroText group={group} role={role} canEdit={canEdit} access={access} />
 
-  if (!group.banner) {
+  if (!group.image) {
     return (
       <Box component="section" sx={{ bgcolor: colors.navyDarker, color: '#fff' }}>
         {/* The top padding clears the fixed Header. */}
@@ -88,12 +89,12 @@ export default function GroupHero({
         color: '#fff',
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' },
-        minHeight: { md: 440 },
+        minHeight: { md: 520 },
       }}
     >
       <Box
         sx={{
-          // Below md the banner sits above the text and takes the Header; from md the text clears it.
+          // Below md the image sits above the text and clears the Header; from md the text clears it too.
           pt: { xs: 3, md: 16 },
           pb: { xs: 5, md: 6 },
           px: 3,
@@ -105,11 +106,26 @@ export default function GroupHero({
         {text}
       </Box>
       <Box
-        component="img"
-        src={group.banner}
-        alt=""
-        sx={{ width: '100%', height: { xs: 220, sm: 320, md: '100%' }, objectFit: 'cover', display: 'block', order: { xs: -1, md: 0 } }}
-      />
+        sx={{
+          order: { xs: -1, md: 0 },
+          display: 'flex',
+          pt: { xs: 12, md: 14 },
+          pb: { xs: 0, md: 6 },
+          px: 3,
+          // Ends where the page's content column does, mirroring the text's left edge.
+          pr: { lg: 'max(24px, calc(100% - 576px))' },
+        }}
+      >
+        <Box sx={{ position: 'relative', flex: 1, minHeight: { xs: 240, sm: 340 }, borderRadius: '16px', overflow: 'hidden' }}>
+          <Box
+            component="img"
+            src={group.image}
+            alt=""
+            // Out of the flow, so a tall image is cropped instead of stretching the hero.
+            sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        </Box>
+      </Box>
     </Box>
   )
 }

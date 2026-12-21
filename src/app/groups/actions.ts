@@ -4,9 +4,11 @@ import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { parseGroupForm, type GroupFormResult } from '../../lib/groupForm'
+import { parseGroupImage, type ImageChange } from '../../lib/groupImage'
 import { groupPath } from '../../data/groups'
 import { joinRequested } from '../../lib/groupNotifications'
 import { createGroup, deleteGroup, getGroup, updateGroup } from '../../lib/groups'
+import { deleteImage, storeImage } from '../../lib/imageStore'
 import {
   acceptInvite,
   addJoinRequest,
@@ -16,7 +18,7 @@ import {
 } from '../../lib/joinRequests'
 import { addMembership, removeMembership } from '../../lib/memberships'
 import { ensureUser } from '../../lib/users'
-import { canManageRequests, canSetVisibility, getGroupRole, isSiteAdmin } from '../../lib/viewer'
+import { canEditGroup, canManageRequests, canSetVisibility, getGroupRole, isSiteAdmin } from '../../lib/viewer'
 
 /** The signed-in User's id. Joining and leaving are only offered to them, so anyone else is an error. */
 async function requireUserId(): Promise<string> {
@@ -118,37 +120,66 @@ export async function leaveGroup(groupId: string): Promise<void> {
   revalidatePath('/groups', 'layout')
 }
 
+/** Reads and checks the whole Add / Edit Group form: its fields and its image. */
+async function parseGroup(formData: FormData) {
+  const parsed = parseGroupForm(formData)
+  const image = await parseGroupImage(formData)
+  if (parsed.ok && image.ok) return { ok: true as const, group: parsed.group, image: image.change }
+  return { ok: false as const, errors: { ...(!parsed.ok && parsed.errors), ...(!image.ok && { image: image.error }) } }
+}
+
+/**
+ * Uploads a Group's new image, if there is one, then runs `save` with its URL (null to remove the
+ * image, undefined to leave it alone). If the save fails, the upload is deleted again, so no file is
+ * left without a Group.
+ */
+async function saveWithImage<T>(change: ImageChange, save: (image: string | null | undefined) => Promise<T>): Promise<T> {
+  const image = change ? await storeImage(change) : change
+  try {
+    return await save(image)
+  } catch (error) {
+    await deleteImage(image)
+    throw error
+  }
+}
+
 /** Adds a Group owned by the signed-in User, then opens its Group page. */
 export async function addGroup(formData: FormData): Promise<GroupFormResult> {
   const { userId } = await auth()
   if (!userId) return { errors: { form: 'Sign in to add your Group.' } }
 
-  const parsed = parseGroupForm(formData)
+  const parsed = await parseGroup(formData)
   if (!parsed.ok) return { errors: parsed.errors }
 
   // The Owner needs a row so they appear in their Group's Members list.
   await ensureUser(userId)
-  const groupId = await createGroup(parsed.group, userId)
+  const groupId = await saveWithImage(parsed.image, (image) => createGroup({ ...parsed.group, image }, userId))
   redirect(groupPath(groupId))
 }
 
 /**
- * Saves changes to a Group by its Owner or a Site Admin, then opens its Group page. Bound to a Group
- * id by the edit page.
+ * Saves changes to a Group by its Owner or a Site Admin, deletes its old image file if that
+ * was replaced or removed, then opens its Group page. Bound to a Group id by the edit page.
  */
 export async function editGroup(groupId: string, formData: FormData): Promise<GroupFormResult> {
   const { userId } = await auth()
   if (!userId) return { errors: { form: 'Sign in to edit your Group.' } }
 
-  const parsed = parseGroupForm(formData)
+  const parsed = await parseGroup(formData)
   if (!parsed.ok) return { errors: parsed.errors }
 
   const [siteAdmin, group] = await Promise.all([isSiteAdmin(), getGroup(groupId)])
+  const notAllowed = { errors: { form: 'Only the Group Owner or a Site Admin can edit this Group.' } }
+  const role = group && getGroupRole(group, userId, false)
+  // Checked here so nobody else can upload files; `updateGroup` checks again as it saves.
+  if (!group || !role || !canEditGroup(role, siteAdmin)) return notAllowed
   // Only the Owner picks public or private; a Site Admin's edit leaves it as it is.
-  const ownerEditing = group !== undefined && canSetVisibility(getGroupRole(group, userId, false))
-  const input = ownerEditing ? parsed.group : { ...parsed.group, visibility: undefined }
-  const saved = await updateGroup(groupId, { userId, siteAdmin }, input)
-  if (!saved) return { errors: { form: 'Only the Group Owner or a Site Admin can edit this Group.' } }
+  const input = canSetVisibility(role) ? parsed.group : { ...parsed.group, visibility: undefined }
+  await saveWithImage(parsed.image, async (image) => {
+    const saved = await updateGroup(groupId, { userId, siteAdmin }, { ...input, image })
+    if (!saved) throw new Error('The Group was deleted or changed Owner during the edit.')
+  })
+  if (parsed.image !== undefined) await deleteImage(group.image)
   redirect(groupPath(groupId))
 }
 
