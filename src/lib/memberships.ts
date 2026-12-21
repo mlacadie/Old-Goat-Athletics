@@ -2,7 +2,7 @@ import 'server-only'
 import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import { groups, memberships, users } from '../db/schema'
-import type { Group, GroupMember, MyGroup } from '../types/group'
+import type { Group, GroupMember, JoinedGroup, MyGroup } from '../types/group'
 import { getInitials } from './displayName'
 
 /**
@@ -49,6 +49,26 @@ export async function listJoinedGroupIds(userId: string): Promise<Set<string>> {
     .from(memberships)
     .where(eq(memberships.userId, userId))
   return new Set(rows.map((row) => row.groupId))
+}
+
+/** The Groups `userId` joined and whether each is muted, for Notifications on the Profile, sorted by name. */
+export async function listJoinedGroups(userId: string): Promise<JoinedGroup[]> {
+  return getDb()
+    .select({ id: groups.id, name: groups.name, muted: memberships.muted })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(eq(memberships.userId, userId))
+    .orderBy(asc(groups.name))
+}
+
+/** Mutes or unmutes a Group for one of its Members. Returns false when `userId` hasn't joined it. */
+export async function setMuted(userId: string, groupId: string, muted: boolean): Promise<boolean> {
+  const updated = await getDb()
+    .update(memberships)
+    .set({ muted })
+    .where(and(eq(memberships.userId, userId), eq(memberships.groupId, groupId)))
+    .returning({ groupId: memberships.groupId })
+  return updated.length > 0
 }
 
 /** Every Group `userId` owns or has joined, for My Groups on the profile, sorted by name. */

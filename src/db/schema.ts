@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, date, index, jsonb, pgTable, primaryKey, text, time, timestamp, uuid } from 'drizzle-orm/pg-core'
 import type { GroupLink } from '../types/group'
+import type { NotificationMessage } from '../types/notification'
 
 /**
  * A User (someone with an account). Clerk owns sign-in; this row mirrors what the site needs
@@ -15,6 +16,11 @@ export const users = pgTable('users', {
   imageUrl: text('image_url'),
   /** Notification preference: email the User when their Groups post. */
   emailNotifications: boolean('email_notifications').notNull().default(true),
+  /**
+   * The secret in the unsubscribe link of every email to this User, so it works without signing in.
+   * It can only turn Notifications off.
+   */
+  unsubscribeToken: uuid('unsubscribe_token').notNull().unique().defaultRandom(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
@@ -79,6 +85,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => groups.id, { onDelete: 'cascade' }),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+    /** The Member turned off Notifications from this Group. Leaving and joining again turns them back on. */
+    muted: boolean('muted').notNull().default(false),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.groupId] }),
@@ -172,5 +180,46 @@ export const events = pgTable(
   (table) => [
     // A Group's Events in date order.
     index('events_group_id_date_idx').on(table.groupId, table.date),
+  ],
+)
+
+/**
+ * A Notification: one email to one User about something in a Group. Queued when it happens, then
+ * sent by `sendQueuedNotifications` (lib/notifications.ts). Kept for a month, then deleted. Rows go
+ * away with their User or Group.
+ */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    /** What it's about, e.g. `announcement:<id>`, `event:<id>`, or `join-request:<user id>`. */
+    source: text('source').notNull(),
+    /** What the email says, as it was when it was queued. */
+    message: jsonb('message').$type<NotificationMessage>().notNull(),
+    /**
+     * Notifications with the same key are sent in one request, and the key stops the email service
+     * sending them again if that request is retried.
+     */
+    batchKey: text('batch_key').notNull(),
+    /** `skipped`: by the time it was sent, the User had left, muted the Group, or turned email off. */
+    status: text('status', { enum: ['queued', 'sent', 'failed', 'skipped'] }).notNull().default('queued'),
+    /** When a sender last picked it up, so two never send the same one at once. */
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check('notifications_status_check', sql`${table.status} in ('queued', 'sent', 'failed', 'skipped')`),
+    // The next ones to send, and the ones old enough to delete.
+    index('notifications_status_created_at_idx').on(table.status, table.createdAt),
+    index('notifications_batch_key_idx').on(table.batchKey),
+    // Whether a Group's Owner already heard about something.
+    index('notifications_group_id_source_idx').on(table.groupId, table.source),
   ],
 )

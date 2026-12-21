@@ -104,9 +104,13 @@ export async function listAnnouncements(
   }
 }
 
-/** Posts an Announcement to a Group. Callers check the author may post there. */
-export async function createAnnouncement(groupId: string, authorId: string, input: AnnouncementInput): Promise<void> {
-  await getDb().insert(announcements).values({ groupId, authorId, ...input })
+/** Posts an Announcement to a Group and returns its id. Callers check the author may post there. */
+export async function createAnnouncement(groupId: string, authorId: string, input: AnnouncementInput): Promise<string> {
+  const [row] = await getDb()
+    .insert(announcements)
+    .values({ groupId, authorId, ...input })
+    .returning({ id: announcements.id })
+  return row.id
 }
 
 /**

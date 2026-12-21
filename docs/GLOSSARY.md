@@ -51,8 +51,8 @@ This describes the site we are building toward, not only what exists today. Term
 
 | Term | Meaning |
 | --- | --- |
-| **Announcement** | A post from a Group to its Members (news, updates, reminders): a title and a message. The Group Owner (or a Site Admin) posts, edits, and deletes them from the Group page; Members see them in **Announcements**, newest first: 5 at first, then 5 more each time they press **Load older Announcements**. Ones posted in the last 24 hours are marked **New**. Deleted 6 months after they're posted. **(planned, Notifications)** Sent to Members as a Notification. |
-| **Event** | Something a Group has on a date (a workout, race, social): a title, date, start time (optional end time), location, and details, in the Group's local time. The Group Owner (or a Site Admin) adds, edits, cancels, and deletes them from the Group page. A cancelled Event stays listed, marked cancelled, until it's deleted. Members see upcoming ones in **Next up** and on the **Calendar**. **(planned, Notifications)** Sent to Members as a Notification. |
+| **Announcement** | A post from a Group to its Members (news, updates, reminders): a title and a message. The Group Owner (or a Site Admin) posts, edits, and deletes them from the Group page; Members see them in **Announcements**, newest first: 5 at first, then 5 more each time they press **Load older Announcements**. Ones posted in the last 24 hours are marked **New**. Deleted 6 months after they're posted. Sent to Members as a Notification. |
+| **Event** | Something a Group has on a date (a workout, race, social): a title, date, start time (optional end time), location, and details, in the Group's local time. The Group Owner (or a Site Admin) adds, edits, cancels, and deletes them from the Group page. A cancelled Event stays listed, marked cancelled, until it's deleted. Members see upcoming ones in **Next up** and on the **Calendar**. Members get a Notification when one is added, cancelled, or restored, or its date, time, or location changes. |
 | **Past Events** | **(planned, Past Events)** The list of Events a Group has already held, newest first, opened from the Group page. |
 | **Next two weeks** | The strip of 14 days, today first, at the top of the members-only area, above **Next up**. Today is navy. Days with Events have a solid gold outline (today too, when it has one); picking one shows its Event in Next up, and that day is tinted gray (today stays navy). **Open <Month>** beside it opens the **Calendar**. |
 | **Calendar** | The month view, in a dialog opened from **Open <Month>** above Next up, in the same colors as the **next two weeks**: today navy, days with upcoming Events outlined in gold, the day in Next up tinted gray. Members step through months, and the month's upcoming Events are listed under it; picking one shows it in **Next up** and closes the dialog. |
@@ -70,12 +70,14 @@ This describes the site we are building toward, not only what exists today. Term
 | **My Groups** | The section of the Profile (`/profile/groups`) listing the Groups a User owns or joined, filtered by All, Owned, or Joined. The User's own Groups that are pending or rejected are marked **Waiting for approval** or **Not approved**. |
 | **Display name** | How a User is shown to others: their first and last name, or "Old Goat" if they set none. Never their email or other contact info. |
 
-## Notifications (planned)
+## Notifications
 
 | Term | Meaning |
 | --- | --- |
-| **Notification** | A message sent to a Member when their Group posts an Announcement or Event. |
-| **Notification channel** | How a Notification is delivered: **email** or **text (SMS)**. Email only for the January release; Users already choose it on their Profile. |
+| **Notification** | An email to a User about a Group. Members and the Owner get one when the Group posts an Announcement or Event, or an Event changes; the Owner also when their Group is approved or rejected, or someone asks to join. |
+| **Mute** | Turning off Notifications from one Group while staying a Member, on the Profile's **Notifications** section. |
+| **Unsubscribe** | Turning off all Notifications, from the link in any email (no sign-in needed) or **Email me** on the Profile. |
+| **Notification channel** | How a Notification is delivered: **email** or **text (SMS)**. Email only for now; text is planned. |
 
 ## Current site (exists today)
 

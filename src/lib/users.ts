@@ -4,6 +4,7 @@ import { currentUser, type User as ClerkUser, type UserJSON } from '@clerk/nextj
 import { getDb } from '../db'
 import { users } from '../db/schema'
 import { getDisplayName } from './displayName'
+import { isUuid } from './ids'
 
 /** The parts of a Clerk account the users table mirrors. */
 export interface UserRecord {
@@ -82,4 +83,24 @@ export async function setEmailNotifications(userId: string, enabled: boolean): P
     .update(users)
     .set({ emailNotifications: enabled, updatedAt: new Date() })
     .where(eq(users.id, userId))
+}
+
+/** The User's display name, or undefined when they have no row. */
+export async function getUserDisplayName(userId: string): Promise<string | undefined> {
+  const [row] = await getDb().select({ displayName: users.displayName }).from(users).where(eq(users.id, userId))
+  return row?.displayName
+}
+
+/**
+ * Turns off email Notifications for whoever the unsubscribe link belongs to. Works signed out: the
+ * token is the proof. Returns false when it isn't anyone's.
+ */
+export async function unsubscribe(token: string): Promise<boolean> {
+  if (!isUuid(token)) return false
+  const updated = await getDb()
+    .update(users)
+    .set({ emailNotifications: false, updatedAt: new Date() })
+    .where(eq(users.unsubscribeToken, token))
+    .returning({ id: users.id })
+  return updated.length > 0
 }
