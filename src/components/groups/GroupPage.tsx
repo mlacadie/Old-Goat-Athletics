@@ -62,8 +62,8 @@ export default function GroupPage({
   nowTime,
 }: Props) {
   const links = group.links ?? []
-  // The Group gallery shows to everyone once it has photos; before that, only to the Owner, to add some.
-  const showGallery = photos.length > 0 || canArrangePhotos
+  // The Group gallery (the Group image first) shows to everyone once it has a photo; before that, only to the Owner, to add some.
+  const showGallery = photos.length > 0 || group.image !== undefined || canArrangePhotos
 
   return (
     <GroupMembershipProvider groupId={group.id} initiallyMember={role === 'member'}>
@@ -109,6 +109,7 @@ export default function GroupPage({
                   <GroupGallery
                     groupId={group.id}
                     groupName={group.name}
+                    groupImage={group.image}
                     photos={photos}
                     canArrange={canArrangePhotos}
                     canRemove={canRemovePhotos}

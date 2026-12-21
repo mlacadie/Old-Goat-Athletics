@@ -11,20 +11,23 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  Link as MuiLink,
   Stack,
   Typography,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import Link from 'next/link'
 import { removePhoto, reorderPhotos } from '../../app/groups/photoActions'
-import { MAX_GROUP_PHOTOS } from '../../data/groups'
+import { editGroupPath, MAX_GROUP_PHOTOS } from '../../data/groups'
 import { MAX_PICKED_MB } from '../../data/images'
 import { colors } from '../../theme'
 import type { GroupPhoto } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
 import ImagePickButton from '../common/ImagePickButton'
 import PhotoViewer from './PhotoViewer'
+import { withGroupImage } from './groupImagePhoto'
 import { panelButtonSx } from './styles'
 import { usePhotoUploads } from './usePhotoUploads'
 
@@ -84,12 +87,15 @@ const controlSx = { width: 44, height: 44 } as const
 /** Under each photo: move it earlier or later (Owner only), or remove it. */
 function PhotoControls({
   number,
+  isFirst,
   isLast,
   canArrange,
   onMove,
   onRemove,
 }: {
+  /** Where the photo is among everything the dialog shows, the Group image included. */
   number: number
+  isFirst: boolean
   isLast: boolean
   canArrange: boolean
   onMove: (by: -1 | 1) => void
@@ -101,7 +107,7 @@ function PhotoControls({
         <>
           <IconButton
             aria-label={`Move photo ${number} earlier`}
-            disabled={number === 1}
+            disabled={isFirst}
             onClick={() => onMove(-1)}
             sx={controlSx}
           >
@@ -119,13 +125,36 @@ function PhotoControls({
   )
 }
 
+/** A photo, cropped to fit, that opens large. */
+function PhotoTile({ url, number, total, onOpen }: { url: string; number: number; total: number; onOpen: () => void }) {
+  return (
+    <ButtonBase
+      aria-label={`Open photo ${number} of ${total}`}
+      onClick={onOpen}
+      sx={{
+        display: 'block',
+        width: '100%',
+        aspectRatio: '4 / 3',
+        borderRadius: '12px',
+        overflow: 'hidden',
+        bgcolor: '#eef1f5',
+        '&.Mui-focusVisible': { outline: `3px solid ${colors.navy}`, outlineOffset: 2 },
+      }}
+    >
+      <Box component="img" src={url} alt="" sx={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+    </ButtonBase>
+  )
+}
+
 /**
- * Manage photos, opened from the Group gallery's button by the Owner and Site Admins: every photo with
- * controls to reorder (Owner only) and remove it, and Add photos for the Owner. A photo opens large.
+ * Manage photos, opened from the Group gallery's button by the Owner and Site Admins: the Group image
+ * first (changed in Edit Group, not here), then every gallery photo with controls to reorder (Owner
+ * only) and remove it, and Add photos for the Owner. A photo opens large.
  */
 export default function ManagePhotosDialog({
   groupId,
   groupName,
+  groupImage,
   photos,
   canArrange,
   open,
@@ -133,6 +162,8 @@ export default function ManagePhotosDialog({
 }: {
   groupId: string
   groupName: string
+  /** The Group image, shown first. It doesn't count toward MAX_GROUP_PHOTOS. */
+  groupImage?: string
   photos: GroupPhoto[]
   /** The viewer is the Owner, so can add and reorder photos. Otherwise a Site Admin, who can only remove. */
   canArrange: boolean
@@ -165,6 +196,9 @@ export default function ManagePhotosDialog({
 
   const isFull = photos.length >= MAX_GROUP_PHOTOS
   const error = uploadError ?? orderError
+  // The Group image comes first and opens in the viewer, but isn't moved or removed here.
+  const viewed = withGroupImage(groupImage, shown)
+  const offset = groupImage ? 1 : 0
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" aria-labelledby="manage-photos-title">
@@ -178,9 +212,9 @@ export default function ManagePhotosDialog({
         <Stack spacing={2}>
           {error && <Alert severity="error">{error}</Alert>}
 
-          {photos.length === 0 && <Typography sx={{ color: 'text.secondary' }}>No photos yet.</Typography>}
+          {viewed.length === 0 && <Typography sx={{ color: 'text.secondary' }}>No photos yet.</Typography>}
 
-          {photos.length > 0 && (
+          {viewed.length > 0 && (
             <Box
               component="ul"
               sx={{
@@ -192,30 +226,30 @@ export default function ManagePhotosDialog({
                 p: 0,
               }}
             >
+              {groupImage && (
+                <li>
+                  <PhotoTile url={groupImage} number={1} total={viewed.length} onOpen={() => setViewer({ open: true, index: 0 })} />
+                  <Typography sx={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: '0.85rem', color: 'text.secondary' }}>
+                    <span>
+                      Group image.{' '}
+                      <MuiLink component={Link} href={editGroupPath(groupId)} sx={{ color: colors.navy }}>
+                        Change it in Edit Group
+                      </MuiLink>
+                    </span>
+                  </Typography>
+                </li>
+              )}
               {shown.map((photo, index) => (
                 <li key={photo.id}>
-                  <ButtonBase
-                    aria-label={`Open photo ${index + 1} of ${shown.length}`}
-                    onClick={() => setViewer({ open: true, index })}
-                    sx={{
-                      display: 'block',
-                      width: '100%',
-                      aspectRatio: '4 / 3',
-                      borderRadius: '12px',
-                      overflow: 'hidden',
-                      bgcolor: '#eef1f5',
-                      '&.Mui-focusVisible': { outline: `3px solid ${colors.navy}`, outlineOffset: 2 },
-                    }}
-                  >
-                    <Box
-                      component="img"
-                      src={photo.url}
-                      alt=""
-                      sx={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  </ButtonBase>
+                  <PhotoTile
+                    url={photo.url}
+                    number={index + offset + 1}
+                    total={viewed.length}
+                    onOpen={() => setViewer({ open: true, index: index + offset })}
+                  />
                   <PhotoControls
-                    number={index + 1}
+                    number={index + offset + 1}
+                    isFirst={index === 0}
                     isLast={index === shown.length - 1}
                     canArrange={canArrange}
                     onMove={(by) => move(index, by)}
@@ -244,7 +278,7 @@ export default function ManagePhotosDialog({
       </DialogActions>
 
       <PhotoViewer
-        photos={shown}
+        photos={viewed}
         groupName={groupName}
         index={viewer.index}
         open={viewer.open}

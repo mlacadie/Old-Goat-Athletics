@@ -6,6 +6,7 @@ import { colors } from '../../theme'
 import type { GroupPhoto } from '../../types/group'
 import ManagePhotosDialog, { ADD_PHOTOS_HINT } from './ManagePhotosDialog'
 import PhotoViewer from './PhotoViewer'
+import { withGroupImage } from './groupImagePhoto'
 import { panelButtonSx } from './styles'
 
 /** How many photos the button previews, overlapping. */
@@ -38,19 +39,23 @@ function PhotoStack({ photos }: { photos: GroupPhoto[] }) {
 }
 
 /**
- * The Group gallery, under the Group links: a **Photos** button showing the first few photos and how
- * many there are. For most viewers it opens the photos large. For the Owner and Site Admins it opens
- * Manage photos instead. With no photos it says Add photos; the Group page shows it then only to the Owner.
+ * The Group gallery, under the Group links: a **Photos** button showing the first few photos (the
+ * Group image first, when there is one) and how many there are. For most viewers it opens them large.
+ * For the Owner and Site Admins it opens Manage photos instead. With nothing to show it says Add
+ * photos; the Group page shows it then only to the Owner.
  */
 export default function GroupGallery({
   groupId,
   groupName,
+  groupImage,
   photos,
   canArrange,
   canRemove,
 }: {
   groupId: string
   groupName: string
+  /** The Group image from the hero, shown first. It doesn't count toward MAX_GROUP_PHOTOS. */
+  groupImage?: string
   photos: GroupPhoto[]
   /** The viewer is the Owner, so can add and reorder photos. */
   canArrange: boolean
@@ -59,30 +64,31 @@ export default function GroupGallery({
 }) {
   const [managing, setManaging] = useState(false)
   const [viewer, setViewer] = useState({ open: false, index: 0 })
+  const shown = withGroupImage(groupImage, photos)
 
   const label =
-    photos.length === 0 ? 'Add photos' : canRemove ? 'Manage photos' : `${photos.length} photo${photos.length === 1 ? '' : 's'}`
+    shown.length === 0 ? 'Add photos' : canRemove ? 'Manage photos' : `${shown.length} photo${shown.length === 1 ? '' : 's'}`
 
   return (
     <Box component="section" aria-labelledby="photos-heading" sx={{ minWidth: 0 }}>
       <Typography id="photos-heading" component="h2" sx={{ m: 0, mb: 1, color: 'text.secondary', fontSize: '0.9rem', fontWeight: 400 }}>
         Photos
       </Typography>
-      <Tooltip title={photos.length === 0 ? ADD_PHOTOS_HINT : ''} describeChild>
+      <Tooltip title={shown.length === 0 ? ADD_PHOTOS_HINT : ''} describeChild>
         <Button
           variant="outlined"
           onClick={() => (canRemove ? setManaging(true) : setViewer({ open: true, index: 0 }))}
           sx={{
             ...panelButtonSx,
             py: 0.5,
-            pl: photos.length > 0 ? 0.75 : 2,
+            pl: shown.length > 0 ? 0.75 : 2,
             pr: 2,
             color: colors.navy,
             borderColor: 'rgba(0,20,42,0.16)',
             '&:hover': { borderColor: colors.navy, bgcolor: 'rgba(0,50,100,0.04)' },
           }}
         >
-          {photos.length > 0 && <PhotoStack photos={photos} />}
+          {shown.length > 0 && <PhotoStack photos={shown} />}
           {label}
         </Button>
       </Tooltip>
@@ -91,6 +97,7 @@ export default function GroupGallery({
         <ManagePhotosDialog
           groupId={groupId}
           groupName={groupName}
+          groupImage={groupImage}
           photos={photos}
           canArrange={canArrange}
           open={managing}
@@ -98,7 +105,7 @@ export default function GroupGallery({
         />
       ) : (
         <PhotoViewer
-          photos={photos}
+          photos={shown}
           groupName={groupName}
           index={viewer.index}
           open={viewer.open}
