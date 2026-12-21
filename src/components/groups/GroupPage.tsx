@@ -40,7 +40,7 @@ interface Props {
 }
 
 /**
- * One Group's page: its public info and Group gallery for everyone, then the members-only area
+ * One Group's page: its public info (the Group gallery under the links) for everyone, then the members-only area
  * (locked for non-members). On a private Group, non-members get the private Group lock in its place instead.
  * While the Group waits for approval (or was rejected), its Owner and Site Admins, the only people
  * who can see it, get a notice under the hero.
@@ -61,6 +61,8 @@ export default function GroupPage({
   nowTime,
 }: Props) {
   const links = group.links ?? []
+  // The Group gallery shows to everyone once it has photos; before that, only to the Owner, to add some.
+  const showGallery = photos.length > 0 || canArrangePhotos
 
   return (
     <GroupMembershipProvider groupId={group.id} initiallyMember={role === 'member'}>
@@ -98,16 +100,22 @@ export default function GroupPage({
                 </Stack>
               )}
             </Stack>
-            {links.length > 0 && <GroupLinks links={links} />}
+            {(links.length > 0 || showGallery) && (
+              <Stack spacing={3} sx={{ minWidth: 0 }}>
+                {links.length > 0 && <GroupLinks links={links} />}
+                {showGallery && (
+                  <GroupGallery
+                    groupId={group.id}
+                    groupName={group.name}
+                    photos={photos}
+                    canArrange={canArrangePhotos}
+                    canRemove={canRemovePhotos}
+                  />
+                )}
+              </Stack>
+            )}
           </Container>
         </Box>
-        <GroupGallery
-          groupId={group.id}
-          groupName={group.name}
-          photos={photos}
-          canArrange={canArrangePhotos}
-          canRemove={canRemovePhotos}
-        />
         <Box sx={{ bgcolor: colors.bone }}>
           <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 6 }, pb: { xs: 8, md: 12 } }}>
             {access && membersOnly === null ? (
