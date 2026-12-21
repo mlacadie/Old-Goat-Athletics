@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { parseGroupForm, type GroupFormResult } from '../../lib/groupForm'
 import { groupPath } from '../../data/groups'
+import { joinRequested } from '../../lib/groupNotifications'
 import { createGroup, deleteGroup, getGroup, updateGroup } from '../../lib/groups'
 import {
   acceptInvite,
@@ -41,11 +42,12 @@ export async function joinGroup(groupId: string): Promise<void> {
   revalidatePath('/groups', 'layout')
 }
 
-/** Sends the Owner of a private Group the signed-in User's Request to join, then refreshes the pages. */
+/** Asks to join a private Group for the signed-in User and notifies its Owner, then refreshes the pages. */
 export async function requestToJoin(groupId: string): Promise<void> {
   const userId = await requireUserId()
   await ensureUser(userId)
-  await addJoinRequest(userId, groupId)
+  const added = await addJoinRequest(userId, groupId)
+  if (added) await joinRequested(groupId, userId)
   revalidatePath('/groups', 'layout')
 }
 

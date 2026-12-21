@@ -78,6 +78,14 @@ export interface MyGroup {
   status: GroupStatus
 }
 
+/** A Group the User joined, in the Notifications section of the Profile. */
+export interface JoinedGroup {
+  id: string
+  name: string
+  /** The User turned off Notifications from this Group. */
+  muted: boolean
+}
+
 /**
  * One person in a Group's Members list, as the Group page sends it to Members. Only the display
  * name: never contact info. The User's id stays on the server, except for Site Admins (see `userId`).

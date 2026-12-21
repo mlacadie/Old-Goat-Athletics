@@ -1,10 +1,10 @@
 import 'server-only'
-import { and, asc, eq, gte } from 'drizzle-orm'
+import { and, asc, eq, gte, ne } from 'drizzle-orm'
 import { getDb } from '../db'
 import { events } from '../db/schema'
 import type { GroupEvent } from '../types/group'
-import type { DateKey } from './calendar'
-import { easternYesterday } from './easternTime'
+import { eventIsOver, type DateKey } from './calendar'
+import { easternNow, easternYesterday } from './easternTime'
 import type { EventInput } from './eventForm'
 
 /** The most upcoming Events a Group page loads. */
@@ -18,9 +18,39 @@ export function upcomingFrom(now: Date = new Date()): DateKey {
   return easternYesterday(now)
 }
 
+const PACIFIC_BEHIND_EASTERN_MS = 3 * 60 * 60 * 1000
+
+/**
+ * Whether an Event is over, so there's nothing left to tell Members. Its times are the Group's local
+ * time, in a time zone we don't know, so this waits until it's over in US Pacific time.
+ */
+export function isOverEverywhere(event: Pick<GroupEvent, 'date' | 'startTime' | 'endTime'>): boolean {
+  const { today, time } = easternNow(new Date(Date.now() - PACIFIC_BEHIND_EASTERN_MS))
+  return eventIsOver(event, today, time)
+}
+
 /** "18:30" for the database's "18:30:00". */
 function toTimeOfDay(time: string): string {
   return time.slice(0, 5)
+}
+
+function toGroupEvent(row: typeof events.$inferSelect): GroupEvent {
+  return {
+    id: row.id,
+    title: row.title,
+    date: row.date,
+    startTime: toTimeOfDay(row.startTime),
+    endTime: row.endTime === null ? null : toTimeOfDay(row.endTime),
+    location: row.location,
+    description: row.description,
+    cancelled: row.cancelled,
+  }
+}
+
+/** One of a Group's Events, or undefined. Callers check the User may see it. */
+export async function getEvent(groupId: string, id: string): Promise<GroupEvent | undefined> {
+  const [row] = await getDb().select().from(events).where(and(eq(events.id, id), eq(events.groupId, groupId)))
+  return row ? toGroupEvent(row) : undefined
 }
 
 /**
@@ -34,45 +64,49 @@ export async function listUpcomingEvents(groupId: string): Promise<GroupEvent[]>
     .where(and(eq(events.groupId, groupId), gte(events.date, upcomingFrom())))
     .orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt))
     .limit(MAX_UPCOMING_EVENTS)
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    date: row.date,
-    startTime: toTimeOfDay(row.startTime),
-    endTime: row.endTime === null ? null : toTimeOfDay(row.endTime),
-    location: row.location,
-    description: row.description,
-    cancelled: row.cancelled,
-  }))
+  return rows.map(toGroupEvent)
 }
 
-/** Posts an Event to a Group. Callers check the author may post there. */
-export async function createEvent(groupId: string, authorId: string, input: EventInput): Promise<void> {
-  await getDb().insert(events).values({ groupId, authorId, ...input })
+/** Posts an Event to a Group and returns it. Callers check the author may post there. */
+export async function createEvent(groupId: string, authorId: string, input: EventInput): Promise<GroupEvent> {
+  const [row] = await getDb().insert(events).values({ groupId, authorId, ...input }).returning()
+  return toGroupEvent(row)
 }
 
 /**
- * Changes one of a Group's Events: what the form holds (`input`) or whether it's cancelled.
- * Callers check the User may manage the Group. Returns false when the Group has no such Event.
+ * Saves changes to one of a Group's Events. Callers check the User may manage the Group. Returns
+ * false when the Group has no such Event.
  */
-export async function updateEvent(
-  groupId: string,
-  id: string,
-  changes: EventInput | { cancelled: boolean },
-): Promise<boolean> {
+export async function updateEvent(groupId: string, id: string, input: EventInput): Promise<boolean> {
   const updated = await getDb()
     .update(events)
-    .set({ ...changes, updatedAt: new Date() })
+    .set({ ...input, updatedAt: new Date() })
     .where(and(eq(events.id, id), eq(events.groupId, groupId)))
     .returning({ id: events.id })
   return updated.length > 0
 }
 
-/** Deletes one of a Group's Events. Callers check the User may manage the Group. Returns false when there was none. */
-export async function deleteEvent(groupId: string, id: string): Promise<boolean> {
-  const deleted = await getDb()
+/**
+ * Cancels or restores one of a Group's Events. Callers check the User may manage the Group. Returns
+ * the Event if this changed it, or undefined if it was already that way or there's no such Event.
+ */
+export async function setCancelled(groupId: string, id: string, cancelled: boolean): Promise<GroupEvent | undefined> {
+  const [row] = await getDb()
+    .update(events)
+    .set({ cancelled, updatedAt: new Date() })
+    .where(and(eq(events.id, id), eq(events.groupId, groupId), ne(events.cancelled, cancelled)))
+    .returning()
+  return row ? toGroupEvent(row) : undefined
+}
+
+/**
+ * Deletes one of a Group's Events and returns what it was, or undefined when there was none. Callers
+ * check the User may manage the Group.
+ */
+export async function deleteEvent(groupId: string, id: string): Promise<GroupEvent | undefined> {
+  const [row] = await getDb()
     .delete(events)
     .where(and(eq(events.id, id), eq(events.groupId, groupId)))
-    .returning({ id: events.id })
-  return deleted.length > 0
+    .returning()
+  return row ? toGroupEvent(row) : undefined
 }

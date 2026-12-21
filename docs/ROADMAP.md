@@ -28,7 +28,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Done |
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Done |
 | #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Planned |
-| #8 | **Notifications** | Members get email/text for new Announcements and Events | Announcements or Events | Planned |
+| #8 | **Notifications** | Members get email for new Announcements and Events | Announcements or Events | Done |
 | #9 | **Site Redesign** | Update Header and Home page for Visitors and signed-in Users | Accounts, Joining | Done |
 | #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Done |
 | #11 | **Shopify Store** | Replace the Merch placeholder with a real store | – | Planned |
@@ -202,7 +202,7 @@ When a feature ships, change its status here, close its issue, and remove the **
   - Requests and invites don't expire. A declined User can request again, and a User can cancel their own request (click **Requested**).
   - Only the Owner picks public or private; a Site Admin editing someone else's Group leaves it unchanged. Site Admins can approve and decline requests and reset the invite link on any private Group.
   - Switching a private Group to public drops its pending requests (those Users can then join themselves) and its invite link.
-  - No Notifications about requests yet: the Owner sees them on the Group page. Revisit with **Notifications**.
+  - The Owner gets an email about each request (see **Notifications**).
   - Leaving a private Group asks first, since getting back in takes a new invite or request.
 
 **Done when:** an Owner can make their Group private; Users can only join it through an accepted invite or an approved request; and public Groups work exactly as they do today.
@@ -267,6 +267,14 @@ When a feature ships, change its status here, close its issue, and remove the **
 - Users pick their channel(s) in their profile. Text requires a phone number and explicit opt-in.
 - Every Notification links back to the Group page.
 - Every email has an unsubscribe link, and texts support STOP.
+
+**Decided:**
+- **Email only** for the January release, through **Resend**. Texts come later: they need phone numbers, opt-in, and carrier registration.
+- Members can **mute** one Group. No digest or per-Group channel.
+- Event edits send a Notification only for a new date, time, or location. Edits to Announcements send nothing.
+- Owners of private Groups also get an email about each Request to join.
+- Rejected Groups are still kept, not deleted, so the Owner can see what happened.
+- **Before launch:** emailing Users needs a custom domain verified in Resend (shared with **Clerk Production**).
 
 **Done when:** a Member reliably gets a Notification on their chosen channel when their Group posts, and can turn Notifications off.
 
@@ -350,7 +358,7 @@ From **Accounts** onward we also need:
 
 **Decided with Accounts:** **Clerk** for authentication and **Neon** Postgres (with Drizzle ORM) for the database, both through the Vercel Marketplace. Group images and banners will likely use **Vercel Blob** (decide with **Add a Group**).
 
-**Not decided yet:** which email/SMS services to use. Choose them with **Notifications**.
+**Decided with Notifications:** **Resend** for email. No SMS service chosen yet.
 
 ## Open questions
 
@@ -362,7 +370,7 @@ Decide these before or while building the feature in brackets.
 4. ~~**[Add a Group]** The Groups already in `clubs.json` have no Owner. Are they claimed by someone, owned by a Site Admin, or left read-only?~~ They are test placeholders owned by `"site-admin"`. No claiming flow is needed.
 5. **[Accounts]** What happens to a Group if its Owner leaves or deletes their account? Can ownership transfer?
 6. ~~**[Accounts]** Is the phone number required, optional, or only asked for if the User wants texts?~~ Not collected for the January release. Revisit with **Notifications** when texts are added.
-7. **[Notifications]** Can Members choose a channel per Group, mute a Group, or get a digest instead of every post?
+7. ~~**[Notifications]** Can Members choose a channel per Group, mute a Group, or get a digest instead of every post?~~ They can mute a Group. No digest or per-Group channel for now.
 8. ~~**[Members-only Content]** Can a Member hide themselves from the Members list?~~ No, not for now. Add a setting later if Members ask for one.
 9. ~~**[Members-only Content]** Should non-members see a teaser, e.g. "3 upcoming Events, join to see"?~~ No counts. They see the join prompt and locked, grayed-out placeholders of the cards instead.
 10. ~~**[Events & Calendar]** Do Events need recurring schedules, RSVPs, or reminder Notifications before they start?~~ Not for the January release. Revisit after launch.

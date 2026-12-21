@@ -26,10 +26,10 @@ async function selectOk(query: SQL): Promise<boolean> {
 /**
  * Asks to join a private Group for `userId`. Does nothing if they already asked, are a Member, own
  * the Group, or the Group is public, missing, or not approved yet, so a double-click or a stale page
- * can't fail. The User's row must already exist (see `ensureUser`).
+ * can't fail. The User's row must already exist (see `ensureUser`). Returns whether it added one.
  */
-export async function addJoinRequest(userId: string, groupId: string): Promise<void> {
-  await getDb().execute(sql`
+export async function addJoinRequest(userId: string, groupId: string): Promise<boolean> {
+  const added = await getDb().execute(sql`
     insert into ${joinRequests} (user_id, group_id)
     select ${userId}, ${groups.id} from ${groups}
     where ${groups.id} = ${groupId}
@@ -41,7 +41,9 @@ export async function addJoinRequest(userId: string, groupId: string): Promise<v
         where ${memberships.userId} = ${userId} and ${memberships.groupId} = ${groupId}
       )
     on conflict do nothing
+    returning user_id
   `)
+  return added.rows.length > 0
 }
 
 /** Withdraws or declines `userId`'s request to join the Group. Returns whether there was one. */

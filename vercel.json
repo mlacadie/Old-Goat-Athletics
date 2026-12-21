@@ -4,6 +4,14 @@
     {
       "path": "/api/cron/delete-old-announcements",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/send-notifications",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/send-notifications",
+      "schedule": "0 14 * * *"
     }
   ]
 }

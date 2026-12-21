@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { groupReviewed } from '../../lib/groupNotifications'
 import { approveGroup, deleteGroup, rejectGroup } from '../../lib/groups'
 import { getCurrentUserId, isSiteAdmin } from '../../lib/viewer'
 
@@ -13,22 +14,25 @@ function revalidateGroupPages(): void {
 
 /**
  * Site Admins only: approves a pending (or rejected) Group, so it's listed on the Groups page and
- * Users can join it. An error if it's gone or already approved (another Site Admin got there first).
+ * Users can join it, and tells its Owner. An error if it's gone or already approved (another Site
+ * Admin got there first).
  */
 export async function approveGroupAsAdmin(groupId: string): Promise<void> {
   if (!(await isSiteAdmin())) throw new Error('Only a Site Admin can approve Groups.')
   const approved = await approveGroup(groupId)
+  if (approved) await groupReviewed(groupId, 'approved')
   revalidateGroupPages()
   if (!approved) throw new Error('That Group is already approved, or was deleted.')
 }
 
 /**
  * Site Admins only: rejects a pending Group. It stays hidden from everyone but its Owner, whose Group
- * page says it wasn't approved. An error unless it was still pending.
+ * page and a Notification say it wasn't approved. An error unless it was still pending.
  */
 export async function rejectGroupAsAdmin(groupId: string): Promise<void> {
   if (!(await isSiteAdmin())) throw new Error('Only a Site Admin can reject Groups.')
   const rejected = await rejectGroup(groupId)
+  if (rejected) await groupReviewed(groupId, 'rejected')
   revalidateGroupPages()
   if (!rejected) throw new Error('That Group is no longer waiting for approval.')
 }

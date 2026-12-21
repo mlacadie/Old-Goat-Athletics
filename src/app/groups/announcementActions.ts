@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { groupPath } from '../../data/groups'
 import { parseAnnouncementForm, type AnnouncementFormResult } from '../../lib/announcementForm'
 import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from '../../lib/announcements'
+import { announcementPosted } from '../../lib/groupNotifications'
 import { getGroupManagerId } from '../../lib/groupManager'
 import { assertText, isUuid } from '../../lib/ids'
 import { loadAnnouncements } from '../../lib/membersOnly'
@@ -15,7 +16,7 @@ function getManagerId(groupId: string) {
   return getGroupManagerId(groupId, canManageAnnouncements, 'Announcements')
 }
 
-/** Owner or Site Admin: posts an Announcement to the Group, then refreshes its Group page. */
+/** Owner or Site Admin: posts an Announcement to the Group and notifies its Members, then refreshes its Group page. */
 export async function postAnnouncement(groupId: string, formData: FormData): Promise<AnnouncementFormResult> {
   assertText(groupId)
   const manager = await getManagerId(groupId)
@@ -24,7 +25,8 @@ export async function postAnnouncement(groupId: string, formData: FormData): Pro
   const parsed = parseAnnouncementForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
 
-  await createAnnouncement(groupId, manager.userId, parsed.announcement)
+  const id = await createAnnouncement(groupId, manager.userId, parsed.announcement)
+  await announcementPosted(groupId, manager.userId, { id, ...parsed.announcement })
   revalidatePath(groupPath(groupId))
   return { errors: {} }
 }
