@@ -256,7 +256,7 @@ function EventRow({
  * Past Events too, and the month's Events are listed under the grid, the one in Next up tinted gray.
  * It opens on the month `initialOffset` months from today's. Picking a day or an Event shows it in
  * Next up and calls `onDone` with its date, which closes the dialog. Hovering or focusing a day
- * with Events (or tapping a past one, on phones) shows their details in a tooltip; past ones can't be picked. The Owner and
+ * with Events (or tapping it, except an upcoming day with one Event) shows their details in a tooltip; past ones can't be picked. The Owner and
  * Site Admins also get Add an Event.
  */
 export default function GroupCalendar({
