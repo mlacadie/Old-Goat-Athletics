@@ -51,6 +51,7 @@ export default function MembersOnlySection({
     <GroupEventsProvider
       groupId={groupId}
       events={content.events}
+      loaded={content.eventsLoaded}
       serverToday={today}
       serverTime={nowTime}
       canManage={canManageEvents}

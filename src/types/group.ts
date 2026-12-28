@@ -163,6 +163,16 @@ export interface GroupEvent {
 }
 
 /**
+ * How far a Group page's Events reach, when the server didn't send them all (see `listGroupEvents`):
+ * Events before `from` or after `until` weren't loaded, so the next two weeks and the Calendar
+ * don't step past them. Null when nothing was left out on that side.
+ */
+export interface EventsLoaded {
+  from: string | null
+  until: string | null
+}
+
+/**
  * Everything on a Group page that only Members see. Loaded on the server by
  * `getMembersOnlyContent()`, which returns null for anyone else, so none of it reaches non-members.
  */
@@ -171,8 +181,10 @@ export interface MembersOnlyContent {
   members: GroupMember[]
   /** The first page of the Group's Announcements; the page loads more as Members scroll. */
   announcements: AnnouncementFeed
-  /** Upcoming Events (from yesterday on, so every viewer's today is covered), soonest first. */
+  /** Recent past and upcoming Events, in date order (see `listGroupEvents`). */
   events: GroupEvent[]
+  /** Where `events` stops, when the Group has more than were loaded. */
+  eventsLoaded: EventsLoaded
   /** Pending requests and the invite link: for the Owner and Site Admins, on private Groups only. */
   requests?: PrivateGroupRequests
 }
