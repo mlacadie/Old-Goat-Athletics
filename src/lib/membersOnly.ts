@@ -51,13 +51,13 @@ export async function getMembersOnlyContent(
   if (!userId || !canSeeMembersOnly(role, siteAdmin)) return null
   // Owners who added their Group before `addGroup` made their row get one here, so they're listed.
   if (role === 'owner') await ensureUser(userId)
-  const [members, announcements, events, requests] = await Promise.all([
+  const [members, announcements, { events, loaded }, requests] = await Promise.all([
     listGroupMembers(group, userId, siteAdmin),
     listAnnouncements(group.id),
     listGroupEvents(group.id),
     getPrivateGroupRequests(group, role, siteAdmin),
   ])
-  return { members, announcements, events, ...(requests && { requests }) }
+  return { members, announcements, events, eventsLoaded: loaded, ...(requests && { requests }) }
 }
 
 /**

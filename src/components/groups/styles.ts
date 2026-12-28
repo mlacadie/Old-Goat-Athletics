@@ -107,6 +107,7 @@ export function dayLook({
     bgcolor: background,
     color: isToday ? '#fff' : isPast ? pastDayColor : colors.navyDarker,
     border: `${hasEvents ? 2 : 1}px solid ${outline}`,
-    '&:hover': hasEvents ? { bgcolor: isToday ? colors.navyDark : shown ? '#d9d7d3' : 'rgba(0,50,100,0.06)' } : undefined,
+    // Past days only show a tooltip, so they don't look clickable.
+    '&:hover': hasEvents && !isPast ? { bgcolor: isToday ? colors.navyDark : shown ? '#d9d7d3' : 'rgba(0,50,100,0.06)' } : undefined,
   }
 }

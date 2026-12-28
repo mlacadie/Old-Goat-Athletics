@@ -14,6 +14,7 @@ import {
   monthOffset,
   monthStart,
   monthWeeks,
+  toDateKey,
   type CalendarCell,
   type DateKey,
 } from '../../lib/calendar'
@@ -33,8 +34,8 @@ const WEEKDAYS = [
 ]
 
 /**
- * A day with Events: a button with its Events' details in a tooltip, which shows its first Event (the
- * first not cancelled, if any) in Next up, unless the day is past. Same colors as the next two weeks
+ * A day with Events, with their details in a tooltip. Upcoming days are buttons that show their first
+ * Event (the first not cancelled, if any) in Next up; past days only take focus, for the tooltip. Same colors as the next two weeks
  * (see `dayLook`).
  */
 function EventDayButton({
@@ -59,32 +60,45 @@ function EventDayButton({
   onPick: (event: GroupEvent) => void
 }) {
   const titles = dayEvents.map((event) => (event.cancelled ? `${event.title} (cancelled)` : event.title)).join(', ')
-  const button = (
-    <ButtonBase
-      onClick={isPast ? undefined : () => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
-      aria-label={`${formatLongDay(dateKey)}: ${titles}`}
-      aria-pressed={isPast ? undefined : pressed}
-      sx={{
-        width: '100%',
-        height: '100%',
-        borderRadius: '8px',
-        font: 'inherit',
-        fontWeight: 500,
-        ...dayLook({
-          isToday,
-          isPast,
-          hasEvents: true,
-          allCancelled: dayEvents.every((event) => event.cancelled),
-          shown: selected,
-        }),
-        transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
-        '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
-      }}
-    >
-      {day}
-    </ButtonBase>
+  const sx = {
+    width: '100%',
+    height: '100%',
+    borderRadius: '8px',
+    font: 'inherit',
+    fontWeight: 500,
+    ...dayLook({
+      isToday,
+      isPast,
+      hasEvents: true,
+      allCancelled: dayEvents.every((event) => event.cancelled),
+      shown: selected,
+    }),
+    transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
+    '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
+  }
+  if (isPast) {
+    // Not a button, since it can't go in Next up: it takes focus only so keyboards reach the tooltip,
+    // whose details describe it.
+    return (
+      <EventsTooltip events={dayEvents}>
+        <Box tabIndex={0} sx={{ ...sx, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {day}
+        </Box>
+      </EventsTooltip>
+    )
+  }
+  return (
+    <EventsTooltip events={dayEvents}>
+      <ButtonBase
+        onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
+        aria-label={`${formatLongDay(dateKey)}: ${titles}`}
+        aria-pressed={pressed}
+        sx={sx}
+      >
+        {day}
+      </ButtonBase>
+    </EventsTooltip>
   )
-  return <EventsTooltip events={dayEvents}>{button}</EventsTooltip>
 }
 
 /** One day of the month grid, today navy. Days with Events hold an `EventDayButton`. */
@@ -140,7 +154,16 @@ function DayCell({
 }
 
 /** The list under the month grid scrolls past about six Events, so a busy month doesn't push the dialog long. */
-const eventListSx = { listStyle: 'none', m: 0, p: 0, maxHeight: 288, overflowY: 'auto', overscrollBehavior: 'contain' } as const
+const eventListSx = {
+  listStyle: 'none',
+  m: 0,
+  p: 0,
+  maxHeight: 288,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  borderRadius: '10px',
+  '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
+} as const
 
 /** A row in the list under the month grid. */
 const rowSx = {
@@ -243,11 +266,16 @@ export default function GroupCalendar({
   initialOffset: number
   onDone: (pickedDate?: DateKey) => void
 }) {
-  const { today, events, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
+  const { today, events, loaded, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
   const [offset, setOffset] = useState(initialOffset)
   const headingId = useId()
   const start = monthStart(today, offset)
   const weeks = monthWeeks(start)
+  const firstDay = toDateKey(start)
+  const lastDay = toDateKey(new Date(start.getFullYear(), start.getMonth() + 1, 0))
+  // Don't step past the Events the page loaded (see `listGroupEvents`), where months would look empty.
+  const canGoBack = loaded.from === null || firstDay > loaded.from
+  const canGoForward = loaded.until === null || lastDay < loaded.until
 
   const byDay = new Map<DateKey, GroupEvent[]>()
   for (const event of events) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
@@ -263,10 +291,20 @@ export default function GroupCalendar({
         <Typography id={headingId} component="h2" aria-live="polite" sx={{ m: 0, flexGrow: 1, fontSize: '1.1rem', fontWeight: 500, color: colors.navyDarker }}>
           {formatMonth(start)}
         </Typography>
-        <IconButton aria-label="Previous month" onClick={() => setOffset((value) => value - 1)} sx={stepButtonSx}>
+        <IconButton
+          aria-label="Previous month"
+          disabled={!canGoBack}
+          onClick={() => setOffset((value) => value - 1)}
+          sx={stepButtonSx}
+        >
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
-        <IconButton aria-label="Next month" onClick={() => setOffset((value) => value + 1)} sx={stepButtonSx}>
+        <IconButton
+          aria-label="Next month"
+          disabled={!canGoForward}
+          onClick={() => setOffset((value) => value + 1)}
+          sx={stepButtonSx}
+        >
           <ChevronRightIcon fontSize="small" />
         </IconButton>
       </Stack>
@@ -323,7 +361,13 @@ export default function GroupCalendar({
         <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>No Events this month</Typography>
       )}
       {monthEvents.length > 0 && (
-        <Stack component="ul" aria-label={`Events in ${formatMonth(start)}`} sx={eventListSx}>
+        <Stack
+          component="ul"
+          aria-label={`Events in ${formatMonth(start)}`}
+          // Focusable so keyboards can scroll it, even when it holds only past Events (which aren't buttons).
+          tabIndex={0}
+          sx={eventListSx}
+        >
           {monthEvents.map((event) => (
             <EventRow
               key={event.id}
@@ -335,6 +379,9 @@ export default function GroupCalendar({
             />
           ))}
         </Stack>
+      )}
+      {!canGoBack && (
+        <Typography sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>Older Events aren’t shown.</Typography>
       )}
       {canManage && (
         <Button

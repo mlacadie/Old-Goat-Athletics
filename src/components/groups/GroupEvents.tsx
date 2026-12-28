@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { eventIsOver, nowTimeKey, todayKey, type DateKey, type TimeOfDay } from '../../lib/calendar'
-import type { GroupEvent } from '../../types/group'
+import type { EventsLoaded, GroupEvent } from '../../types/group'
 import EventDialog from './EventDialog'
 import { GroupEventsContext } from './useGroupEvents'
 
@@ -29,6 +29,7 @@ interface Editor {
 export default function GroupEventsProvider({
   groupId,
   events,
+  loaded,
   serverToday,
   serverTime,
   canManage,
@@ -36,6 +37,7 @@ export default function GroupEventsProvider({
 }: {
   groupId: string
   events: GroupEvent[]
+  loaded: EventsLoaded
   serverToday: DateKey
   serverTime: TimeOfDay
   canManage: boolean
@@ -56,6 +58,7 @@ export default function GroupEventsProvider({
       value={{
         today,
         events,
+        loaded,
         shown,
         shownIsNext: shown !== undefined && shown === next,
         shownIsOver: shown !== undefined && eventIsOver(shown, today, now),

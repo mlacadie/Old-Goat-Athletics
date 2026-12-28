@@ -2,7 +2,7 @@
 
 import { createContext, use } from 'react'
 import type { DateKey } from '../../lib/calendar'
-import type { GroupEvent } from '../../types/group'
+import type { EventsLoaded, GroupEvent } from '../../types/group'
 
 /** What Next up and the Calendar share on a Group page. Set by `GroupEventsProvider`. */
 export interface GroupEvents {
@@ -10,6 +10,8 @@ export interface GroupEvents {
   today: DateKey
   /** The Group's Events in date order, recent past ones and upcoming ones, cancelled ones included. */
   events: GroupEvent[]
+  /** Where `events` stops, when the Group has more; the strip and the Calendar don't step past it. */
+  loaded: EventsLoaded
   /** The Event in Next up: the one the viewer picked, else the next one that isn't cancelled. */
   shown: GroupEvent | undefined
   /** `shown` already finished today (the viewer picked it on the strip or the Calendar). */

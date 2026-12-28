@@ -58,8 +58,9 @@ function DayLabel({ day }: { day: StripDay }) {
 }
 
 /**
- * A day with Events: a button with its Events' details in a tooltip, which shows its first Event (the
- * first not cancelled, if any) in Next up, unless the day is past. See `dayLook` for its colors.
+ * A day with Events, with their details in a tooltip. Upcoming days are buttons that show their first
+ * Event (the first not cancelled, if any) in Next up; past days only take focus, for the tooltip. See
+ * `dayLook` for its colors.
  */
 function EventDay({
   day,
@@ -80,24 +81,37 @@ function EventDay({
   onPick: (event: GroupEvent) => void
 }) {
   const titles = dayEvents.map((event) => (event.cancelled ? `${event.title} (cancelled)` : event.title)).join(', ')
-  const button = (
-    <ButtonBase
-      onClick={isPast ? undefined : () => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
-      aria-label={`${formatLongDay(day.dateKey)}: ${titles}`}
-      aria-pressed={isPast ? undefined : pressed}
-      aria-current={isToday ? 'date' : undefined}
-      sx={{
-        ...cellSx,
-        width: '100%',
-        ...dayLook({ isToday, isPast, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
-        transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
-        '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
-      }}
-    >
-      <DayLabel day={day} />
-    </ButtonBase>
+  const sx = {
+    ...cellSx,
+    width: '100%',
+    ...dayLook({ isToday, isPast, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
+    transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
+    '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
+  }
+  if (isPast) {
+    // Not a button, since it can't go in Next up: it takes focus only so keyboards reach the tooltip,
+    // whose details describe it.
+    return (
+      <EventsTooltip events={dayEvents}>
+        <Box tabIndex={0} sx={sx}>
+          <DayLabel day={day} />
+        </Box>
+      </EventsTooltip>
+    )
+  }
+  return (
+    <EventsTooltip events={dayEvents}>
+      <ButtonBase
+        onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
+        aria-label={`${formatLongDay(day.dateKey)}: ${titles}`}
+        aria-pressed={pressed}
+        aria-current={isToday ? 'date' : undefined}
+        sx={sx}
+      >
+        <DayLabel day={day} />
+      </ButtonBase>
+    </EventsTooltip>
   )
-  return <EventsTooltip events={dayEvents}>{button}</EventsTooltip>
 }
 
 /**
@@ -109,12 +123,16 @@ function EventDay({
  * closes once something is picked there, and the strip moves to show that day. The Owner and Site Admins also get Add an Event.
  */
 export default function TwoWeekStrip() {
-  const { today, events, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
+  const { today, events, loaded, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
   const [calendarOpen, setCalendarOpen] = useState(false)
   // How many two-week steps from today the strip has moved (negative: back).
   const [step, setStep] = useState(0)
   const first = addDays(today, step * STRIP_DAYS)
   const days = daysFrom(first, STRIP_DAYS)
+  const last = days[STRIP_DAYS - 1].dateKey
+  // Don't step past the Events the page loaded (see `listGroupEvents`), where days would look empty.
+  const canGoBack = loaded.from === null || first > loaded.from
+  const canGoForward = loaded.until === null || last < loaded.until
 
   const byDay = new Map<DateKey, GroupEvent[]>()
   for (const event of events) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
@@ -133,7 +151,7 @@ export default function TwoWeekStrip() {
           aria-live="polite"
           sx={{ m: 0, mr: 'auto', fontSize: '1.125rem', fontWeight: 500 }}
         >
-          {step === 0 ? 'Next two weeks' : formatDayRange(first, days[STRIP_DAYS - 1].dateKey)}
+          {step === 0 ? 'Next two weeks' : formatDayRange(first, last)}
         </Typography>
         {canManage && (
           <Button startIcon={<AddIcon />} onClick={() => openEditor()} sx={headerButtonSx}>
@@ -151,7 +169,12 @@ export default function TwoWeekStrip() {
       </Stack>
 
       <Stack direction="row" spacing={0.5} sx={{ mt: 1 }}>
-        <IconButton aria-label="Earlier two weeks" onClick={() => setStep((value) => value - 1)} sx={stripArrowSx}>
+        <IconButton
+          aria-label="Earlier two weeks"
+          disabled={!canGoBack}
+          onClick={() => setStep((value) => value - 1)}
+          sx={stripArrowSx}
+        >
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
         <Box
@@ -195,7 +218,12 @@ export default function TwoWeekStrip() {
             )
           })}
         </Box>
-        <IconButton aria-label="Later two weeks" onClick={() => setStep((value) => value + 1)} sx={stripArrowSx}>
+        <IconButton
+          aria-label="Later two weeks"
+          disabled={!canGoForward}
+          onClick={() => setStep((value) => value + 1)}
+          sx={stripArrowSx}
+        >
           <ChevronRightIcon fontSize="small" />
         </IconButton>
       </Stack>
