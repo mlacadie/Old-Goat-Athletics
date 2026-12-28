@@ -94,6 +94,33 @@ export function daysFrom(first: DateKey, count: number): StripDay[] {
   })
 }
 
+/** The day `count` days after `dateKey` (before it, when negative). */
+export function addDays(dateKey: DateKey, count: number): DateKey {
+  const date = dateFromKey(dateKey)
+  return toDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + count))
+}
+
+/** How many days `to` is after `from` (negative when before). Counted in UTC, so daylight saving can't shift it. */
+export function daysBetween(from: DateKey, to: DateKey): number {
+  const utc = (dateKey: DateKey) => {
+    const [year, month, day] = dateKey.split('-').map(Number)
+    return Date.UTC(year, month - 1, day)
+  }
+  return Math.round((utc(to) - utc(from)) / 86_400_000)
+}
+
+/** "Dec 14 to 27", or "Dec 28 to Jan 10" across months (the year too, across years). */
+export function formatDayRange(first: DateKey, last: DateKey): string {
+  const start = dateFromKey(first)
+  const end = dateFromKey(last)
+  const startText = `${MONTH_ABBREVIATIONS[start.getMonth()]} ${start.getDate()}`
+  if (start.getFullYear() !== end.getFullYear()) {
+    return `${startText}, ${start.getFullYear()} to ${MONTH_ABBREVIATIONS[end.getMonth()]} ${end.getDate()}, ${end.getFullYear()}`
+  }
+  const endText = start.getMonth() === end.getMonth() ? String(end.getDate()) : `${MONTH_ABBREVIATIONS[end.getMonth()]} ${end.getDate()}`
+  return `${startText} to ${endText}`
+}
+
 /** "December": the name of the month `dateKey` falls in. */
 export function monthName(dateKey: DateKey): string {
   return MONTH_NAMES[dateFromKey(dateKey).getMonth()]

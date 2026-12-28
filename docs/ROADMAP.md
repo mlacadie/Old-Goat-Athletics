@@ -27,7 +27,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #5 | **Members-only Content** | Gate Announcements, Events, and the Members list behind membership | Joining | Done |
 | #6 | **Announcements** | Group Owners post updates to their Group | Members-only Content | Done |
 | #7 | **Events & Calendar** | Group Owners post Events; Group page shows upcoming ones | Members-only Content | Done |
-| #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Planned |
+| #39 | **Past Events** | Users browse the Events a Group has already held | Events & Calendar | Done |
 | #8 | **Notifications** | Members get email for new Announcements and Events | Announcements or Events | Done |
 | #9 | **Site Redesign** | Update Header and Home page for Visitors and signed-in Users | Accounts, Joining | Done |
 | #10 | **Group View Redesign** | Redesign the Groups page and Group page for Members and Owners | Group Pages | Done |
@@ -244,7 +244,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - The Owner can edit or cancel Events.
 - Creating, changing, or cancelling an Event triggers a Notification (once **Notifications** exists).
 
-- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** beside the next two weeks (and in the Calendar dialog) and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. The Group page shows upcoming Events only; past ones wait for **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
+- **Decided:** built from design **D** on the [posting options canvas](https://claude.ai/artifact/K4jp36hoZfdYRekrKrrUUz#artboard-EventDialog). **Add an Event** beside the next two weeks (and in the Calendar dialog) and **Edit Event** on Next up open the Event form in a dialog. The Owner (and Site Admins) can cancel an Event, which keeps it listed and marked cancelled (and can be undone), or delete it for good. Past Events came later with **Past Events**. Dates and times are the Group's local time, with no time zone. No repeating Events, RSVPs, or reminders for now.
 
 **Done when:** an Owner can manage Events, and Members see upcoming Events on the Group page.
 
@@ -256,7 +256,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - Opened from the Group page (a **Past Events** link under upcoming Events, or a tab). The Calendar still marks past days that had Events.
 - Cancelled Events are left out or clearly marked.
 - Checked on the server like other Events: only people who can see the Group's Events get past ones.
-- **Open:** Are past Events members-only like upcoming ones, or public so Visitors can see the Group is active? Its own page (e.g. `/groups/[slug]/events/past`) or a section of the Group page? How far back, and paginated or **Show more**? Can the Owner edit an Event after it happens (e.g. to add results)?
+- **Decided:** no separate page or list. Past Events show where upcoming ones do: the **Calendar** steps back into past months, and the **next two weeks** get arrows to step two weeks back or forward (with **Today** to return). Past Events never go in **Next up**: hovering one (or tapping it on a phone) shows its details in a tooltip. Members-only, like upcoming Events. The page loads the 200 newest past Events. Cancelled ones stay, marked cancelled. Past Events can't be edited, since Edit Event is on Next up.
 
 **Done when:** a User who can see a Group's Events can browse its past Events, newest first.
 

@@ -63,19 +63,32 @@ export const panelHeadingSx = {
   color: colors.navyDarker,
 } as const
 
+/** The arrows that step the next two weeks and the month Calendar back and forward. */
+export const stepButtonSx = {
+  width: 44,
+  height: 44,
+  border: `1px solid ${colors.grayLight}`,
+  color: colors.navy,
+} as const
+
+/** A past day's number on the strip and the Calendar: softer than other days, still 4.5:1 on white. */
+export const pastDayColor = '#6b7584'
+
 /**
- * How a day looks in the next two weeks and the month Calendar. Today is navy. A day with Events gets
- * a solid gold outline (the brand gold on navy, a shade darker on white so it stands out 3:1; gray
- * when every Event that day is cancelled). The day whose Event is in Next up gets a gray tint, unless
- * it's today, which stays navy.
+ * How a day looks in the next two weeks and the month Calendar. Today is navy, and past days have
+ * softer numbers. A day with Events gets a solid gold outline (the brand gold on navy, a shade darker
+ * on white so it stands out 3:1; gray when every Event that day is cancelled). The day whose Event is
+ * in Next up gets a gray tint, unless it's today, which stays navy.
  */
 export function dayLook({
   isToday,
+  isPast = false,
   hasEvents,
   allCancelled = false,
   shown = false,
 }: {
   isToday: boolean
+  isPast?: boolean
   hasEvents: boolean
   allCancelled?: boolean
   shown?: boolean
@@ -92,7 +105,7 @@ export function dayLook({
         : '#b8892a'
   return {
     bgcolor: background,
-    color: isToday ? '#fff' : colors.navyDarker,
+    color: isToday ? '#fff' : isPast ? pastDayColor : colors.navyDarker,
     border: `${hasEvents ? 2 : 1}px solid ${outline}`,
     '&:hover': hasEvents ? { bgcolor: isToday ? colors.navyDark : shown ? '#d9d7d3' : 'rgba(0,50,100,0.06)' } : undefined,
   }

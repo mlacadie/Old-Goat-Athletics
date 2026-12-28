@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, asc, eq, gte, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, lt, ne } from 'drizzle-orm'
 import { getDb } from '../db'
 import { events } from '../db/schema'
 import type { GroupEvent } from '../types/group'
@@ -7,8 +7,9 @@ import { eventIsOver, type DateKey } from './calendar'
 import { easternNow, easternYesterday } from './easternTime'
 import type { EventInput } from './eventForm'
 
-/** The most upcoming Events a Group page loads. */
+/** The most upcoming Events a Group page loads, and the most past ones (the newest). */
 const MAX_UPCOMING_EVENTS = 200
+const MAX_PAST_EVENTS = 200
 
 /**
  * The earliest date that counts as upcoming on the server: yesterday in US Eastern time, since
@@ -54,17 +55,27 @@ export async function getEvent(groupId: string, id: string): Promise<GroupEvent 
 }
 
 /**
- * A Group's upcoming Events, soonest first, cancelled ones included. For Members only: called by
- * `getMembersOnlyContent`, never directly by a page.
+ * A Group's Events for its Group page, in date order, cancelled ones included: up to 200 upcoming ones
+ * (from `upcomingFrom()` on) and the 200 newest before that, so the Calendar and the next two weeks can
+ * step back to Past Events. For Members only: called by `getMembersOnlyContent`, never directly by a page.
  */
-export async function listUpcomingEvents(groupId: string): Promise<GroupEvent[]> {
-  const rows = await getDb()
-    .select()
-    .from(events)
-    .where(and(eq(events.groupId, groupId), gte(events.date, upcomingFrom())))
-    .orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt))
-    .limit(MAX_UPCOMING_EVENTS)
-  return rows.map(toGroupEvent)
+export async function listGroupEvents(groupId: string): Promise<GroupEvent[]> {
+  const from = upcomingFrom()
+  const [past, upcoming] = await Promise.all([
+    getDb()
+      .select()
+      .from(events)
+      .where(and(eq(events.groupId, groupId), lt(events.date, from)))
+      .orderBy(desc(events.date), desc(events.startTime), desc(events.createdAt))
+      .limit(MAX_PAST_EVENTS),
+    getDb()
+      .select()
+      .from(events)
+      .where(and(eq(events.groupId, groupId), gte(events.date, from)))
+      .orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt))
+      .limit(MAX_UPCOMING_EVENTS),
+  ])
+  return [...past.reverse(), ...upcoming].map(toGroupEvent)
 }
 
 /** Posts an Event to a Group and returns it. Callers check the author may post there. */

@@ -18,7 +18,8 @@ import {
   type DateKey,
 } from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
-import { dayLook, panelButtonSx } from './styles'
+import EventsTooltip from './EventsTooltip'
+import { dayLook, panelButtonSx, pastDayColor, stepButtonSx } from './styles'
 import { useGroupEvents } from './useGroupEvents'
 
 const WEEKDAYS = [
@@ -31,22 +32,17 @@ const WEEKDAYS = [
   { letter: 'S', name: 'Saturday' },
 ]
 
-const navButtonSx = {
-  width: 44,
-  height: 44,
-  border: `1px solid ${colors.grayLight}`,
-  color: colors.navy,
-} as const
-
 /**
- * A day with Events: a button that shows its first Event (the first not cancelled, if any) in Next up.
- * Same colors as the next two weeks (see `dayLook`).
+ * A day with Events: a button with its Events' details in a tooltip, which shows its first Event (the
+ * first not cancelled, if any) in Next up, unless the day is past. Same colors as the next two weeks
+ * (see `dayLook`).
  */
 function EventDayButton({
   dateKey,
   day,
   dayEvents,
   isToday,
+  isPast,
   selected,
   pressed,
   onPick,
@@ -55,6 +51,7 @@ function EventDayButton({
   day: number | null
   dayEvents: GroupEvent[]
   isToday: boolean
+  isPast: boolean
   /** This day's Event is in Next up. */
   selected: boolean
   /** The viewer picked this day's Event (not just shown by default), for screen readers. */
@@ -62,18 +59,24 @@ function EventDayButton({
   onPick: (event: GroupEvent) => void
 }) {
   const titles = dayEvents.map((event) => (event.cancelled ? `${event.title} (cancelled)` : event.title)).join(', ')
-  return (
+  const button = (
     <ButtonBase
-      onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
+      onClick={isPast ? undefined : () => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
       aria-label={`${formatLongDay(dateKey)}: ${titles}`}
-      aria-pressed={pressed}
+      aria-pressed={isPast ? undefined : pressed}
       sx={{
         width: '100%',
         height: '100%',
         borderRadius: '8px',
         font: 'inherit',
         fontWeight: 500,
-        ...dayLook({ isToday, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown: selected }),
+        ...dayLook({
+          isToday,
+          isPast,
+          hasEvents: true,
+          allCancelled: dayEvents.every((event) => event.cancelled),
+          shown: selected,
+        }),
         transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
         '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
       }}
@@ -81,6 +84,7 @@ function EventDayButton({
       {day}
     </ButtonBase>
   )
+  return <EventsTooltip events={dayEvents}>{button}</EventsTooltip>
 }
 
 /** One day of the month grid, today navy. Days with Events hold an `EventDayButton`. */
@@ -112,7 +116,7 @@ function DayCell({
         p: 0,
         borderRadius: '8px',
         bgcolor: isToday && !dayEvents ? colors.navy : 'transparent',
-        color: isToday ? '#fff' : isPast ? '#6b7584' : colors.navyDarker,
+        color: isToday ? '#fff' : isPast ? pastDayColor : colors.navyDarker,
         fontWeight: 500,
         fontSize: '0.9rem',
       }}
@@ -123,6 +127,7 @@ function DayCell({
           day={cell.day}
           dayEvents={dayEvents}
           isToday={isToday}
+          isPast={isPast}
           selected={selected}
           pressed={pressed}
           onPick={onPick}
@@ -134,63 +139,88 @@ function DayCell({
   )
 }
 
+/** The list under the month grid scrolls past about six Events, so a busy month doesn't push the dialog long. */
+const eventListSx = { listStyle: 'none', m: 0, p: 0, maxHeight: 288, overflowY: 'auto', overscrollBehavior: 'contain' } as const
+
+/** A row in the list under the month grid. */
+const rowSx = {
+  width: '100%',
+  minHeight: 48,
+  px: 1.25,
+  gap: 1.5,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  textAlign: 'left',
+  borderRadius: '10px',
+  font: 'inherit',
+  fontSize: '0.92rem',
+} as const
+
 /**
  * One Event in the list under the month grid. Picking it shows it in Next up. `selected`: it is in
- * Next up; `pressed`: the viewer picked it, so screen readers hear it as pressed.
+ * Next up; `pressed`: the viewer picked it, so screen readers hear it as pressed. Past Events are plain
+ * rows with a softer date: they can't go in Next up.
  */
 function EventRow({
   event,
+  isPast,
   selected,
   pressed,
   onPick,
 }: {
   event: GroupEvent
+  isPast: boolean
   selected: boolean
   pressed: boolean
   onPick: () => void
 }) {
+  const content = (
+    <>
+      <Typography component="span" sx={{ flex: '0 0 56px', color: isPast ? pastDayColor : colors.navy, fontWeight: 700, fontSize: 'inherit' }}>
+        {formatShortDay(event.date)}
+      </Typography>
+      <Typography
+        component="span"
+        sx={{
+          flex: '1 1 auto',
+          minWidth: 0,
+          fontWeight: 600,
+          fontSize: 'inherit',
+          overflowWrap: 'anywhere',
+          color: event.cancelled ? 'text.secondary' : colors.navyDarker,
+          textDecoration: event.cancelled ? 'line-through' : 'none',
+        }}
+      >
+        {event.title}
+      </Typography>
+      {event.cancelled && (
+        <Chip label="Cancelled" size="small" sx={{ bgcolor: '#f3dcd9', color: '#7d1d15', fontWeight: 700 }} />
+      )}
+      <Typography component="span" sx={{ flexShrink: 0, color: 'text.secondary', fontSize: '0.85rem' }}>
+        {formatTime(event.startTime)}
+      </Typography>
+    </>
+  )
+  if (isPast) {
+    return (
+      <Box component="li" sx={rowSx}>
+        {content}
+      </Box>
+    )
+  }
   return (
     <li>
       <ButtonBase
         onClick={onPick}
         aria-pressed={pressed}
         sx={{
-          width: '100%',
-          minHeight: 48,
-          px: 1.25,
-          gap: 1.5,
-          justifyContent: 'flex-start',
-          textAlign: 'left',
-          borderRadius: '10px',
-          font: 'inherit',
-          fontSize: '0.92rem',
+          ...rowSx,
           bgcolor: selected ? colors.grayLight : 'transparent',
           '&:hover': { bgcolor: selected ? '#d9d7d3' : 'rgba(0,50,100,0.06)' },
         }}
       >
-        <Typography component="span" sx={{ flex: '0 0 56px', color: colors.navy, fontWeight: 700, fontSize: 'inherit' }}>
-          {formatShortDay(event.date)}
-        </Typography>
-        <Typography
-          component="span"
-          sx={{
-            flex: '1 1 auto',
-            minWidth: 0,
-            fontWeight: 600,
-            fontSize: 'inherit',
-            overflowWrap: 'anywhere',
-            color: event.cancelled ? 'text.secondary' : colors.navyDarker,
-            textDecoration: event.cancelled ? 'line-through' : 'none',
-          }}
-        >
-          {event.title}
-        </Typography>
-        {event.cancelled && (
-          <Chip label="Cancelled" size="small" sx={{ bgcolor: '#f3dcd9', color: '#7d1d15', fontWeight: 700 }} />
-        )}
-        <Typography component="span" sx={{ flexShrink: 0, color: 'text.secondary', fontSize: '0.85rem' }}>
-          {formatTime(event.startTime)}
-        </Typography>
+        {content}
       </ButtonBase>
     </li>
   )
@@ -198,25 +228,33 @@ function EventRow({
 
 /**
  * The month Calendar, in the dialog the Group page's Open <Month> opens (see `TwoWeekStrip`), with
- * the same colors as the next two weeks (`dayLook`): today navy, days with upcoming Events outlined in
- * gold, and the day in Next up tinted gray. Members can step through months, and the month's upcoming
- * Events are listed under the grid, the one in Next up tinted gray too.
- * Picking a day or an Event shows it in Next up and calls `onDone`, which closes the dialog. The
- * Owner and Site Admins also get Add an Event.
+ * the same colors as the next two weeks (`dayLook`): today navy, past days softer, days with Events
+ * outlined in gold, and the day in Next up tinted gray. Members can step through months, back into
+ * Past Events too, and the month's Events are listed under the grid, the one in Next up tinted gray.
+ * It opens on the month `initialOffset` months from today's. Picking a day or an Event shows it in
+ * Next up and calls `onDone` with its date, which closes the dialog. Hovering or focusing a day
+ * with Events (or tapping it, on phones) shows their details in a tooltip; past ones can't be picked. The Owner and
+ * Site Admins also get Add an Event.
  */
-export default function GroupCalendar({ onDone }: { onDone: () => void }) {
-  const { today, upcoming, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
-  const [offset, setOffset] = useState(0)
+export default function GroupCalendar({
+  initialOffset,
+  onDone,
+}: {
+  initialOffset: number
+  onDone: (pickedDate?: DateKey) => void
+}) {
+  const { today, events, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
+  const [offset, setOffset] = useState(initialOffset)
   const headingId = useId()
   const start = monthStart(today, offset)
   const weeks = monthWeeks(start)
 
   const byDay = new Map<DateKey, GroupEvent[]>()
-  for (const event of upcoming) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
-  const monthEvents = upcoming.filter((event) => monthOffset(today, event.date) === offset)
-  const pickAndClose = (eventId: string) => {
-    pick(eventId)
-    onDone()
+  for (const event of events) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
+  const monthEvents = events.filter((event) => monthOffset(today, event.date) === offset)
+  const pickAndClose = (event: GroupEvent) => {
+    pick(event.id)
+    onDone(event.date)
   }
 
   return (
@@ -225,10 +263,10 @@ export default function GroupCalendar({ onDone }: { onDone: () => void }) {
         <Typography id={headingId} component="h2" aria-live="polite" sx={{ m: 0, flexGrow: 1, fontSize: '1.1rem', fontWeight: 500, color: colors.navyDarker }}>
           {formatMonth(start)}
         </Typography>
-        <IconButton aria-label="Previous month" onClick={() => setOffset((value) => value - 1)} sx={navButtonSx}>
+        <IconButton aria-label="Previous month" onClick={() => setOffset((value) => value - 1)} sx={stepButtonSx}>
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
-        <IconButton aria-label="Next month" onClick={() => setOffset((value) => value + 1)} sx={navButtonSx}>
+        <IconButton aria-label="Next month" onClick={() => setOffset((value) => value + 1)} sx={stepButtonSx}>
           <ChevronRightIcon fontSize="small" />
         </IconButton>
       </Stack>
@@ -272,7 +310,7 @@ export default function GroupCalendar({ onDone }: { onDone: () => void }) {
                   dayEvents={cell.dateKey === null ? undefined : byDay.get(cell.dateKey)}
                   selected={shown !== undefined && shown.date === cell.dateKey}
                   pressed={pickedId !== undefined && shown?.date === cell.dateKey}
-                  onPick={(event) => pickAndClose(event.id)}
+                  onPick={pickAndClose}
                 />
               ))}
             </tr>
@@ -282,17 +320,18 @@ export default function GroupCalendar({ onDone }: { onDone: () => void }) {
 
       <Divider />
       {monthEvents.length === 0 && (
-        <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>No upcoming Events this month</Typography>
+        <Typography sx={{ color: 'text.secondary', fontSize: '0.9rem' }}>No Events this month</Typography>
       )}
       {monthEvents.length > 0 && (
-        <Stack component="ul" aria-label={`Upcoming Events in ${formatMonth(start)}`} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        <Stack component="ul" aria-label={`Events in ${formatMonth(start)}`} sx={eventListSx}>
           {monthEvents.map((event) => (
             <EventRow
               key={event.id}
               event={event}
+              isPast={event.date < today}
               selected={event === shown}
               pressed={event.id === pickedId}
-              onPick={() => pickAndClose(event.id)}
+              onPick={() => pickAndClose(event)}
             />
           ))}
         </Stack>

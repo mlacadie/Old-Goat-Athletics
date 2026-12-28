@@ -8,11 +8,11 @@ import type { GroupEvent } from '../../types/group'
 export interface GroupEvents {
   /** Today for the viewer (the server's today until the page loads in the browser). */
   today: DateKey
-  /** Events from today on, soonest first, cancelled ones included. Empty for non-members. */
-  upcoming: GroupEvent[]
+  /** The Group's Events in date order, recent past ones and upcoming ones, cancelled ones included. */
+  events: GroupEvent[]
   /** The Event in Next up: the one the viewer picked, else the next one that isn't cancelled. */
   shown: GroupEvent | undefined
-  /** `shown` already finished today (the viewer picked it on the Calendar). */
+  /** `shown` already finished today (the viewer picked it on the strip or the Calendar). */
   shownIsOver: boolean
   /** `shown` is the next Event (rather than a later one the viewer picked). */
   shownIsNext: boolean

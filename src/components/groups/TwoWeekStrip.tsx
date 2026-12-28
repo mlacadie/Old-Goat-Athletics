@@ -3,16 +3,34 @@
 import { useState } from 'react'
 import { Box, Button, ButtonBase, Dialog, DialogContent, DialogTitle, IconButton, Stack, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
 import { colors } from '../../theme'
-import { daysFrom, formatLongDay, monthName, type DateKey, type StripDay } from '../../lib/calendar'
+import {
+  addDays,
+  daysBetween,
+  daysFrom,
+  formatDayRange,
+  formatLongDay,
+  monthName,
+  monthOffset,
+  type DateKey,
+  type StripDay,
+} from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
 import GroupCalendar from './GroupCalendar'
-import { dayLook } from './styles'
+import EventsTooltip from './EventsTooltip'
+import { dayLook, stepButtonSx } from './styles'
 import { useGroupEvents } from './useGroupEvents'
 
-/** How many days the strip shows, starting today. */
+/** How many days the strip shows, starting today, and how far its arrows step. */
 const STRIP_DAYS = 14
+
+const headerButtonSx = { minHeight: 44, borderRadius: '8px' } as const
+
+/** The arrows on either end of the strip: narrow, and as tall as its days. */
+const stripArrowSx = { ...stepButtonSx, width: 32, height: 'auto', minHeight: 56, flexShrink: 0, borderRadius: '8px' } as const
 
 const cellSx = {
   height: 56,
@@ -40,13 +58,14 @@ function DayLabel({ day }: { day: StripDay }) {
 }
 
 /**
- * A day with Events: a button that shows its first Event (the first not cancelled, if any) in Next
- * up. See `dayLook` for its colors.
+ * A day with Events: a button with its Events' details in a tooltip, which shows its first Event (the
+ * first not cancelled, if any) in Next up, unless the day is past. See `dayLook` for its colors.
  */
 function EventDay({
   day,
   dayEvents,
   isToday,
+  isPast,
   shown,
   pressed,
   onPick,
@@ -54,22 +73,23 @@ function EventDay({
   day: StripDay
   dayEvents: GroupEvent[]
   isToday: boolean
+  isPast: boolean
   /** This day's Event is in Next up. */
   shown: boolean
   pressed: boolean
   onPick: (event: GroupEvent) => void
 }) {
   const titles = dayEvents.map((event) => (event.cancelled ? `${event.title} (cancelled)` : event.title)).join(', ')
-  return (
+  const button = (
     <ButtonBase
-      onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
+      onClick={isPast ? undefined : () => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
       aria-label={`${formatLongDay(day.dateKey)}: ${titles}`}
-      aria-pressed={pressed}
+      aria-pressed={isPast ? undefined : pressed}
       aria-current={isToday ? 'date' : undefined}
       sx={{
         ...cellSx,
         width: '100%',
-        ...dayLook({ isToday, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
+        ...dayLook({ isToday, isPast, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
         transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
         '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
       }}
@@ -77,89 +97,122 @@ function EventDay({
       <DayLabel day={day} />
     </ButtonBase>
   )
+  return <EventsTooltip events={dayEvents}>{button}</EventsTooltip>
 }
 
 /**
- * The next two weeks above Next up, today first. Days with Events are buttons that show their Event
- * in Next up; the others are plain. Colors come from `dayLook`, shared with the month Calendar. Open <Month> shows the month Calendar in a dialog, which closes
- * once something is picked there. The Owner and Site Admins also get Add an Event.
+ * The next two weeks above Next up, today first. The arrows on either end step two weeks back (into
+ * Past Events) or forward, and Today comes back; away from today the heading names the days shown.
+ * Days with Events show their details in a tooltip and are buttons that show their Event in Next up
+ * (except past ones); the others are plain. Colors come from `dayLook`, shared with the month
+ * Calendar. Open <Month> shows the month Calendar in a dialog, on the month the strip starts in; it
+ * closes once something is picked there, and the strip moves to show that day. The Owner and Site Admins also get Add an Event.
  */
 export default function TwoWeekStrip() {
-  const { today, upcoming, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
+  const { today, events, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
   const [calendarOpen, setCalendarOpen] = useState(false)
-  const days = daysFrom(today, STRIP_DAYS)
+  // How many two-week steps from today the strip has moved (negative: back).
+  const [step, setStep] = useState(0)
+  const first = addDays(today, step * STRIP_DAYS)
+  const days = daysFrom(first, STRIP_DAYS)
 
   const byDay = new Map<DateKey, GroupEvent[]>()
-  for (const event of upcoming) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
+  for (const event of events) byDay.set(event.date, [...(byDay.get(event.date) ?? []), event])
+
+  const closeCalendar = (pickedDate?: DateKey) => {
+    setCalendarOpen(false)
+    if (pickedDate) setStep(Math.floor(daysBetween(today, pickedDate) / STRIP_DAYS))
+  }
 
   return (
     <Box component="section" aria-labelledby="two-weeks-heading">
       <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', minHeight: 44 }}>
-        <Typography id="two-weeks-heading" component="h2" sx={{ m: 0, mr: 'auto', fontSize: '1.125rem', fontWeight: 500 }}>
-          Next two weeks
+        <Typography
+          id="two-weeks-heading"
+          component="h2"
+          aria-live="polite"
+          sx={{ m: 0, mr: 'auto', fontSize: '1.125rem', fontWeight: 500 }}
+        >
+          {step === 0 ? 'Next two weeks' : formatDayRange(first, days[STRIP_DAYS - 1].dateKey)}
         </Typography>
         {canManage && (
-          <Button startIcon={<AddIcon />} onClick={() => openEditor()} sx={{ minHeight: 44, borderRadius: '8px' }}>
+          <Button startIcon={<AddIcon />} onClick={() => openEditor()} sx={headerButtonSx}>
             Add an Event
           </Button>
         )}
-        <Button onClick={() => setCalendarOpen(true)} sx={{ minHeight: 44, borderRadius: '8px' }}>
-          Open {monthName(today)}
+        <Button onClick={() => setCalendarOpen(true)} sx={headerButtonSx}>
+          Open {monthName(first)}
         </Button>
+        {step !== 0 && (
+          <Button onClick={() => setStep(0)} sx={headerButtonSx}>
+            Today
+          </Button>
+        )}
       </Stack>
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(7, minmax(0, 1fr))', sm: `repeat(${STRIP_DAYS}, minmax(0, 1fr))` },
-          gap: 0.5,
-          mt: 1,
-        }}
-      >
-        {days.map((day) => {
-          const dayEvents = byDay.get(day.dateKey)
-          if (dayEvents) {
+      <Stack direction="row" spacing={0.5} sx={{ mt: 1 }}>
+        <IconButton aria-label="Earlier two weeks" onClick={() => setStep((value) => value - 1)} sx={stripArrowSx}>
+          <ChevronLeftIcon fontSize="small" />
+        </IconButton>
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(7, minmax(0, 1fr))', sm: `repeat(${STRIP_DAYS}, minmax(0, 1fr))` },
+            gap: 0.5,
+          }}
+        >
+          {days.map((day) => {
+            const dayEvents = byDay.get(day.dateKey)
+            const isToday = day.dateKey === today
+            const isPast = day.dateKey < today
+            if (dayEvents) {
+              return (
+                <EventDay
+                  key={day.dateKey}
+                  day={day}
+                  dayEvents={dayEvents}
+                  isToday={isToday}
+                  isPast={isPast}
+                  shown={shown?.date === day.dateKey}
+                  pressed={pickedId !== undefined && shown?.date === day.dateKey}
+                  onPick={(event) => pick(event.id)}
+                />
+              )
+            }
             return (
-              <EventDay
+              <Box
                 key={day.dateKey}
-                day={day}
-                dayEvents={dayEvents}
-                isToday={day.dateKey === today}
-                shown={shown?.date === day.dateKey}
-                pressed={pickedId !== undefined && shown?.date === day.dateKey}
-                onPick={(event) => pick(event.id)}
-              />
+                aria-hidden="true"
+                sx={{
+                  ...cellSx,
+                  ...dayLook({ isToday, isPast, hasEvents: false }),
+                }}
+              >
+                <DayLabel day={day} />
+              </Box>
             )
-          }
-          const isToday = day.dateKey === today
-          return (
-            <Box
-              key={day.dateKey}
-              aria-hidden="true"
-              sx={{
-                ...cellSx,
-                ...dayLook({ isToday, hasEvents: false }),
-              }}
-            >
-              <DayLabel day={day} />
-            </Box>
-          )
-        })}
-      </Box>
+          })}
+        </Box>
+        <IconButton aria-label="Later two weeks" onClick={() => setStep((value) => value + 1)} sx={stripArrowSx}>
+          <ChevronRightIcon fontSize="small" />
+        </IconButton>
+      </Stack>
 
-      <Dialog open={calendarOpen} onClose={() => setCalendarOpen(false)} fullWidth maxWidth="xs" aria-labelledby="calendar-dialog-title">
+      <Dialog open={calendarOpen} onClose={() => closeCalendar()} fullWidth maxWidth="xs" aria-labelledby="calendar-dialog-title">
         <DialogTitle id="calendar-dialog-title" sx={{ pr: 7 }}>
           Calendar
         </DialogTitle>
         <IconButton
           aria-label="Close"
-          onClick={() => setCalendarOpen(false)}
+          onClick={() => closeCalendar()}
           sx={{ position: 'absolute', right: 8, top: 8, width: 44, height: 44 }}
         >
           <CloseIcon />
         </IconButton>
         <DialogContent sx={{ pt: 0 }}>
-          <GroupCalendar onDone={() => setCalendarOpen(false)} />
+          <GroupCalendar initialOffset={monthOffset(today, first)} onDone={closeCalendar} />
         </DialogContent>
       </Dialog>
     </Box>

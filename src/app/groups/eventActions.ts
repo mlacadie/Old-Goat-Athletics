@@ -24,7 +24,7 @@ export async function postEvent(groupId: string, formData: FormData): Promise<Ev
 
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
-  // Only upcoming Events are shown, so a past one would save and then vanish. Deliberately lenient by
+  // Events are posted ahead of time, not logged afterwards. Deliberately lenient by
   // a day: this is yesterday in US Eastern time, so a Group behind Eastern can still post for its own
   // today. The dialog already refuses dates before the viewer's today.
   if (parsed.event.date < upcomingFrom()) return { errors: { date: PAST_DATE_ERROR } }
@@ -46,7 +46,7 @@ export async function editEvent(groupId: string, id: string, formData: FormData)
 
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { errors: parsed.errors }
-  // Only upcoming Events are shown, so a past one would save and then vanish. Deliberately lenient by
+  // Events are posted ahead of time, not logged afterwards. Deliberately lenient by
   // a day: this is yesterday in US Eastern time, so a Group behind Eastern can still post for its own
   // today. The dialog already refuses dates before the viewer's today.
   if (parsed.event.date < upcomingFrom()) return { errors: { date: PAST_DATE_ERROR } }

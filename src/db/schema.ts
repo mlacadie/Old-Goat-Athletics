@@ -151,9 +151,9 @@ export const announcements = pgTable(
 
 /**
  * An Event: something a Group has on a date (a workout, race, or social). Posted by the Group Owner
- * or a Site Admin from the Group page; Members see upcoming ones in Next up and on the Calendar.
- * Dates and times are the Group's own local time, stored as written, with no time zone. Rows go
- * away with their Group.
+ * or a Site Admin from the Group page; Members see them in Next up, on the next two weeks, and on the
+ * Calendar, past ones too. Dates and times are the Group's own local time, stored as written, with
+ * no time zone. Rows go away with their Group.
  */
 export const events = pgTable(
   'events',
