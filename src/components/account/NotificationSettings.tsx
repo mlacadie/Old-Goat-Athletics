@@ -43,6 +43,7 @@ function SavingSwitch({ label, initialChecked, disabled = false, onSave }: Savin
           />
         }
         label={label}
+        sx={{ minHeight: 44 }}
       />
       {saveFailed && (
         <Alert severity="error" sx={{ my: 1 }}>

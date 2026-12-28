@@ -87,6 +87,21 @@ const theme = createTheme({
         },
       },
     },
+    MuiDialog: {
+      styleOverrides: {
+        // On phones, dialogs keep a 16px margin instead of MUI's 32px, so their content gets more width.
+        paper: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            '&:not(.MuiDialog-paperFullScreen)': {
+              margin: 16,
+              maxWidth: 'calc(100% - 32px)',
+              maxHeight: 'calc(100% - 32px)',
+              '&.MuiDialog-paperFullWidth': { width: 'calc(100% - 32px)' },
+            },
+          },
+        }),
+      },
+    },
     MuiContainer: {
       styleOverrides: {
         root: {

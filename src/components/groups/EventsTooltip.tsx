@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactElement } from 'react'
-import { Stack, Tooltip, Typography } from '@mui/material'
+import { Stack, Tooltip, Typography, useMediaQuery } from '@mui/material'
 import { formatDay, formatTimeRange } from '../../lib/calendar'
 import { colors } from '../../theme'
 import type { GroupEvent } from '../../types/group'
@@ -47,13 +47,28 @@ function EventSummary({ event }: { event: GroupEvent }) {
 }
 
 /**
- * A day's Events, in a tooltip shown on hover or focus (or a tap, on phones): title, when, where, and
- * the start of the details. Every day with Events on the next two weeks and the Calendar has one.
+ * A day's Events, in a tooltip shown on hover or focus: title, when, where, and the start of the
+ * details. Every day with Events on the next two weeks and the Calendar has one. On phones (no hover),
+ * a tap shows it only on days that can't be picked: tapping a `pickable` day shows its Event in Next
+ * up, which already has those details.
  */
-export default function EventsTooltip({ events, children }: { events: GroupEvent[]; children: ReactElement }) {
+export default function EventsTooltip({
+  events,
+  pickable = false,
+  children,
+}: {
+  events: GroupEvent[]
+  pickable?: boolean
+  children: ReactElement
+}) {
+  const canHover = useMediaQuery('(hover: hover)')
+  // Without hover, a tap also fires mouseover, so both listeners go to keep the tooltip shut.
+  const tapOnly = pickable && !canHover
   return (
     <Tooltip
       describeChild
+      disableTouchListener={tapOnly}
+      disableHoverListener={tapOnly}
       enterTouchDelay={0}
       leaveTouchDelay={5000}
       title={

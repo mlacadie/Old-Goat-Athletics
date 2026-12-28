@@ -56,7 +56,7 @@ export default function GroupActions({
 }) {
   if (role === 'owner') {
     return (
-      <Stack direction="row" spacing={2} sx={{ flexShrink: 0, alignItems: 'center' }}>
+      <Stack direction="row" useFlexGap spacing={2} sx={{ flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
         <YourGroupChip tone="dark" />
         <Button
           component={Link}

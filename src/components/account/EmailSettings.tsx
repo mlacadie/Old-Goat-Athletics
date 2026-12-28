@@ -116,7 +116,7 @@ export default function EmailSettings({ user }: { user: UserResource }) {
 
   return (
     <Box sx={settingRowSx}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1.5 }}>
+      <Stack direction="row" useFlexGap spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1.5 }}>
         <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
           <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: 'text.secondary' }}>Email</Typography>
           <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{current?.emailAddress ?? 'No email yet'}</Typography>

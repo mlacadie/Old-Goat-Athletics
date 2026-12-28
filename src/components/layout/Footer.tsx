@@ -16,6 +16,17 @@ const SOCIAL_ICONS = [
   { name: 'x', Icon: XIcon },
 ]
 
+/** A text link in the Footer: on phones, 44px tall to tap, with no gap between. */
+const footerLinkSx = {
+  display: 'flex',
+  alignItems: 'center',
+  alignSelf: 'flex-start',
+  minHeight: { xs: 44, md: 'auto' },
+  color: 'rgba(255,255,255,0.65)',
+  textDecoration: 'none',
+  '&:hover': { color: colors.gold },
+} as const
+
 export default function Footer() {
   return (
     <Box component="footer" sx={{ bgcolor: colors.navyDarker, color: '#fff', pt: 8, pb: 4 }}>
@@ -53,17 +64,13 @@ export default function Footer() {
             <Typography sx={{ fontWeight: 700, mb: 2, letterSpacing: '0.05em' }}>
               Explore
             </Typography>
-            <Stack spacing={1.2}>
+            <Stack spacing={{ xs: 0, md: 1.2 }}>
               {NAV_LINKS.map((link) => (
                 <Typography
                   key={link.href}
                   component={Link}
                   href={link.href}
-                  sx={{
-                    color: 'rgba(255,255,255,0.65)',
-                    textDecoration: 'none',
-                    '&:hover': { color: colors.gold },
-                  }}
+                  sx={footerLinkSx}
                 >
                   {link.label}
                 </Typography>
@@ -75,29 +82,26 @@ export default function Footer() {
             <Typography sx={{ fontWeight: 700, mb: 2, letterSpacing: '0.05em' }}>
               Community
             </Typography>
-            <Stack spacing={1.2}>
+            <Stack spacing={{ xs: 0, md: 1.2 }}>
               <Typography
                 component="a"
                 href="https://ogtc.net/index.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                sx={{
-                  color: 'rgba(255,255,255,0.65)',
-                  textDecoration: 'none',
-                  '&:hover': { color: colors.gold },
-                }}
+                sx={footerLinkSx}
               >
                 Old Goat Track Club ↗
               </Typography>
             </Stack>
 
-            <Stack direction="row" spacing={1} sx={{ mt: 3 }}>
+            <Stack direction="row" useFlexGap spacing={1} sx={{ mt: 3, flexWrap: 'wrap' }}>
               {SOCIAL_ICONS.map(({ name, Icon }) => (
                 <IconButton
                   key={name}
-                  size="small"
                   aria-label="Social link coming soon"
                   sx={{
+                    width: 44,
+                    height: 44,
                     color: 'rgba(255,255,255,0.7)',
                     border: '1px solid rgba(255,255,255,0.2)',
                     '&:hover': { color: colors.gold, borderColor: colors.gold },

@@ -27,6 +27,13 @@ const clerkAppearance = {
     fontFamily: '"Inter", "Helvetica Neue", Arial, sans-serif',
     borderRadius: '10px',
   },
+  // Touch targets at least 44px tall, and 16px field text so phones don't zoom in on focus.
+  elements: {
+    formFieldInput: { minHeight: 44, fontSize: 16 },
+    formButtonPrimary: { minHeight: 44 },
+    socialButtonsBlockButton: { minHeight: 44 },
+    formFieldInputShowPasswordButton: { minWidth: 44, minHeight: 44 },
+  },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
