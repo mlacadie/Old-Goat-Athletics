@@ -50,9 +50,9 @@ function ProfilePhoto({ user }: { user: UserResource }) {
 
   return (
     <Box sx={{ mb: 3 }}>
-      <Stack direction="row" spacing={2.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 2 }}>
+      <Stack direction="row" useFlexGap spacing={2.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 2 }}>
         <UserAvatar size={80} />
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+        <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
           <Button component="label" variant="outlined" disabled={isSaving} sx={outlinedButtonSx}>
             {user.hasImage ? 'Change photo' : 'Upload photo'}
             <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden onChange={handleFile} />

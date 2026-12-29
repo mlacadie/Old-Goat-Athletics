@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactElement } from 'react'
+import { useState, type ReactElement, type SyntheticEvent } from 'react'
 import { Stack, Tooltip, Typography } from '@mui/material'
 import { formatDay, formatTimeRange } from '../../lib/calendar'
 import { colors } from '../../theme'
@@ -47,13 +47,33 @@ function EventSummary({ event }: { event: GroupEvent }) {
 }
 
 /**
- * A day's Events, in a tooltip shown on hover or focus (or a tap, on phones): title, when, where, and
- * the start of the details. Every day with Events on the next two weeks and the Calendar has one.
+ * A day's Events, in a tooltip shown on hover or focus: title, when, where, and the start of the
+ * details. Every day with Events on the next two weeks and the Calendar has one. A finger tap shows it
+ * too, except on a `pickable` day with one Event: the tap shows that Event in Next up, which already
+ * has its details. A day with more Events keeps it, since Next up shows only one of them.
  */
-export default function EventsTooltip({ events, children }: { events: GroupEvent[]; children: ReactElement }) {
+export default function EventsTooltip({
+  events,
+  pickable = false,
+  children,
+}: {
+  events: GroupEvent[]
+  pickable?: boolean
+  children: ReactElement
+}) {
+  const [open, setOpen] = useState(false)
+  // Decided by what opened it, not by the device, so a touchscreen laptop's finger taps count as
+  // taps. After a touch, MUI ignores the mouseover the browser fires too.
+  const handleOpen = (event: SyntheticEvent) => {
+    if (pickable && events.length === 1 && event.type === 'touchstart') return
+    setOpen(true)
+  }
   return (
     <Tooltip
       describeChild
+      open={open}
+      onOpen={handleOpen}
+      onClose={() => setOpen(false)}
       enterTouchDelay={0}
       leaveTouchDelay={5000}
       title={

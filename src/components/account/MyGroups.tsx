@@ -60,7 +60,7 @@ export default function MyGroups({ groups }: { groups: MyGroup[] }) {
           if (value) setFilter(value)
         }}
         aria-label="Show Groups"
-        sx={{ mb: 1.5 }}
+        sx={{ mb: 1.5, '& .MuiToggleButton-root': { minWidth: 44, minHeight: 44, px: 2 } }}
       >
         <ToggleButton value="all">All</ToggleButton>
         <ToggleButton value="owned">Owned</ToggleButton>

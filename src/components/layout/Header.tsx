@@ -162,7 +162,7 @@ export default function Header() {
             )}
             <IconButton
               onClick={() => setOpen(true)}
-              sx={{ display: { xs: 'flex', md: 'none' }, color: '#fff' }}
+              sx={{ display: { xs: 'flex', md: 'none' }, width: 44, height: 44, color: '#fff' }}
               aria-label="Open menu"
             >
               <MenuIcon />
@@ -181,7 +181,7 @@ export default function Header() {
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1.5 }}>
-            <IconButton onClick={closeMenu} sx={{ color: '#fff' }} aria-label="Close menu">
+            <IconButton onClick={closeMenu} sx={{ width: 44, height: 44, color: '#fff' }} aria-label="Close menu">
               <CloseIcon />
             </IconButton>
           </Box>

@@ -122,7 +122,7 @@ export default function GroupCard({ group, signedIn }: { group: GroupListing; si
             {group.description}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1.25} sx={{ pt: 1.5 }}>
+        <Stack direction="row" spacing={1} sx={{ pt: 1.5 }}>
           <Button
             component={Link}
             href={groupPath(group.id)}

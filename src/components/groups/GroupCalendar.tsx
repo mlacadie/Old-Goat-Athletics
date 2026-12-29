@@ -88,7 +88,7 @@ function EventDayButton({
     )
   }
   return (
-    <EventsTooltip events={dayEvents}>
+    <EventsTooltip events={dayEvents} pickable>
       <ButtonBase
         onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
         aria-label={`${formatLongDay(dateKey)}: ${titles}`}
@@ -256,7 +256,7 @@ function EventRow({
  * Past Events too, and the month's Events are listed under the grid, the one in Next up tinted gray.
  * It opens on the month `initialOffset` months from today's. Picking a day or an Event shows it in
  * Next up and calls `onDone` with its date, which closes the dialog. Hovering or focusing a day
- * with Events (or tapping it, on phones) shows their details in a tooltip; past ones can't be picked. The Owner and
+ * with Events (or tapping it, except an upcoming day with one Event) shows their details in a tooltip; past ones can't be picked. The Owner and
  * Site Admins also get Add an Event.
  */
 export default function GroupCalendar({
@@ -313,12 +313,13 @@ export default function GroupCalendar({
         component="table"
         aria-labelledby={headingId}
         sx={{
-          // The 4px spacing also runs around the outside, so pull the edges back in line with the card.
-          width: 'calc(100% + 8px)',
+          // The spacing also runs around the outside, so pull the edges back in line with the card.
+          // It's 2px on phones, so the days stay 44px wide.
+          width: { xs: 'calc(100% + 4px)', sm: 'calc(100% + 8px)' },
           tableLayout: 'fixed',
           borderCollapse: 'separate',
-          borderSpacing: '4px',
-          mx: '-4px',
+          borderSpacing: { xs: '2px', sm: '4px' },
+          mx: { xs: '-2px', sm: '-4px' },
           textAlign: 'center',
         }}
       >

@@ -70,7 +70,7 @@ export default function Community() {
                 crew that still shows up early.
               </Typography>
 
-              <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+              <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: 'wrap' }}>
                 <Button
                   size="large"
                   variant="contained"

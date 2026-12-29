@@ -1,7 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { Box, Button, ButtonBase, Dialog, DialogContent, DialogTitle, IconButton, Stack, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
@@ -29,8 +41,17 @@ const STRIP_DAYS = 14
 
 const headerButtonSx = { minHeight: 44, borderRadius: '8px' } as const
 
-/** The arrows on either end of the strip: narrow, and as tall as its days. */
-const stripArrowSx = { ...stepButtonSx, width: 32, height: 'auto', minHeight: 56, flexShrink: 0, borderRadius: '8px' } as const
+/**
+ * The strip's arrows. From md up they sit on either end, narrow and as tall as its days; below that
+ * they sit under the days, so the days get the full width (and stay 44px wide on phones).
+ */
+const stripArrowSx = {
+  ...stepButtonSx,
+  width: { xs: 44, md: 32 },
+  height: { xs: 44, md: 'auto' },
+  minHeight: { md: 56 },
+  borderRadius: '8px',
+} as const
 
 const cellSx = {
   height: 56,
@@ -100,7 +121,7 @@ function EventDay({
     )
   }
   return (
-    <EventsTooltip events={dayEvents}>
+    <EventsTooltip events={dayEvents} pickable>
       <ButtonBase
         onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
         aria-label={`${formatLongDay(day.dateKey)}: ${titles}`}
@@ -125,6 +146,9 @@ function EventDay({
 export default function TwoWeekStrip() {
   const { today, events, loaded, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
   const [calendarOpen, setCalendarOpen] = useState(false)
+  // On phones the Calendar fills the screen, so its days stay 44px wide.
+  const theme = useTheme()
+  const calendarFullScreen = useMediaQuery(theme.breakpoints.down('sm'))
   // How many two-week steps from today the strip has moved (negative: back).
   const [step, setStep] = useState(0)
   const first = addDays(today, step * STRIP_DAYS)
@@ -168,22 +192,32 @@ export default function TwoWeekStrip() {
         )}
       </Stack>
 
-      <Stack direction="row" spacing={0.5} sx={{ mt: 1 }}>
+      <Box
+        sx={{
+          mt: 1,
+          // On phones, reach 4px into the page's side gutters so the days stay 44px wide at 360px.
+          mx: { xs: '-4px', md: 0 },
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr 1fr', md: 'auto minmax(0, 1fr) auto' },
+          gridTemplateAreas: { xs: '"days days" "earlier later"', md: '"earlier days later"' },
+          gap: 0.5,
+        }}
+      >
         <IconButton
           aria-label="Earlier two weeks"
           disabled={!canGoBack}
           onClick={() => setStep((value) => value - 1)}
-          sx={stripArrowSx}
+          sx={{ ...stripArrowSx, gridArea: 'earlier', justifySelf: 'start' }}
         >
           <ChevronLeftIcon fontSize="small" />
         </IconButton>
         <Box
           sx={{
-            flex: 1,
+            gridArea: 'days',
             minWidth: 0,
             display: 'grid',
-            gridTemplateColumns: { xs: 'repeat(7, minmax(0, 1fr))', sm: `repeat(${STRIP_DAYS}, minmax(0, 1fr))` },
-            gap: 0.5,
+            gridTemplateColumns: { xs: 'repeat(7, minmax(0, 1fr))', md: `repeat(${STRIP_DAYS}, minmax(0, 1fr))` },
+            gap: { xs: '2px', md: 0.5 },
           }}
         >
           {days.map((day) => {
@@ -222,13 +256,20 @@ export default function TwoWeekStrip() {
           aria-label="Later two weeks"
           disabled={!canGoForward}
           onClick={() => setStep((value) => value + 1)}
-          sx={stripArrowSx}
+          sx={{ ...stripArrowSx, gridArea: 'later', justifySelf: 'end' }}
         >
           <ChevronRightIcon fontSize="small" />
         </IconButton>
-      </Stack>
+      </Box>
 
-      <Dialog open={calendarOpen} onClose={() => closeCalendar()} fullWidth maxWidth="xs" aria-labelledby="calendar-dialog-title">
+      <Dialog
+        open={calendarOpen}
+        onClose={() => closeCalendar()}
+        fullWidth
+        maxWidth="xs"
+        fullScreen={calendarFullScreen}
+        aria-labelledby="calendar-dialog-title"
+      >
         <DialogTitle id="calendar-dialog-title" sx={{ pr: 7 }}>
           Calendar
         </DialogTitle>
@@ -239,7 +280,7 @@ export default function TwoWeekStrip() {
         >
           <CloseIcon />
         </IconButton>
-        <DialogContent sx={{ pt: 0 }}>
+        <DialogContent sx={{ pt: 0, px: { xs: 2, sm: 3 } }}>
           <GroupCalendar initialOffset={monthOffset(today, first)} onDone={closeCalendar} />
         </DialogContent>
       </Dialog>

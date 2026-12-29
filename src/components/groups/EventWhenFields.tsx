@@ -32,6 +32,8 @@ export default function EventWhenFields({
 }) {
   const fieldSlot = (field: 'date' | 'startTime' | 'endTime', required: boolean) => ({
     textField: { fullWidth: true, required, error: Boolean(errors[field]), helperText: errors[field] },
+    // 44px, to tap on phones.
+    openPickerButton: { sx: { width: 44, height: 44 } },
   })
 
   return (
