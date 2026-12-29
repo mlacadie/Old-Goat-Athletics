@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import {
+  Badge,
   Box,
   Button,
   Dialog,
@@ -13,10 +14,13 @@ import {
   ListItemAvatar,
   ListItemText,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
+import StarIcon from '@mui/icons-material/Star'
 import { removeMember } from '../../app/groups/actions'
+import { colors } from '../../theme'
 import type { GroupMember } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
 import PersonAvatar from './PersonAvatar'
@@ -28,6 +32,42 @@ const PREVIEW_COUNT = 10
 /** "Owner", "You", both, or nothing, next to a name. */
 function memberNote(member: GroupMember) {
   return [member.isOwner && 'Owner', member.isViewer && 'You'].filter(Boolean).join(' · ') || undefined
+}
+
+/**
+ * A Member's avatar; the Owner's gets a star badge (the star from the Your Group badge) and an
+ * "Owner" tooltip. Hidden from screen readers like every avatar: they announce the "Owner" note
+ * next to the name instead.
+ */
+function MemberAvatar({ member, index, size = 40 }: { member: GroupMember; index: number; size?: number }) {
+  const avatar = <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} size={size} />
+  if (!member.isOwner) return avatar
+
+  const badgeSize = size < 36 ? 14 : 18
+  return (
+    <Tooltip title="Owner">
+      <Badge
+        aria-hidden="true"
+        overlap="circular"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        badgeContent={<StarIcon sx={{ fontSize: badgeSize - 4, color: colors.goldLight }} />}
+        sx={{
+          '& .MuiBadge-badge': {
+            bgcolor: colors.navy,
+            width: badgeSize,
+            height: badgeSize,
+            minWidth: badgeSize,
+            p: 0,
+            borderRadius: '50%',
+            border: '2px solid #fff',
+            boxSizing: 'content-box',
+          },
+        }}
+      >
+        {avatar}
+      </Badge>
+    </Tooltip>
+  )
 }
 
 /**
@@ -88,7 +128,7 @@ function RemoveMemberDialog({
 
 /**
  * The Members card on the Group page: how many Members there are, the first display names in two columns, the Owner and the
- * viewer marked, and See all, which opens the whole list. Only Members, the Owner, and Site Admins see
+ * viewer marked (the Owner's avatar also gets a star badge), and See all, which opens the whole list. Only Members, the Owner, and Site Admins see
  * it. Site Admins also get Remove next to each Member except the Owner (members with a `userId`).
  */
 export default function MembersCard({
@@ -148,7 +188,7 @@ export default function MembersCard({
                 spacing={1.25}
                 sx={{ alignItems: 'center', minHeight: 44, borderBottom: hairline, minWidth: 0 }}
               >
-                <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} size={28} />
+                <MemberAvatar member={member} index={index} size={28} />
                 <Typography noWrap sx={{ fontSize: '0.9rem', minWidth: 0 }}>
                   {member.name}
                   {note && (
@@ -198,7 +238,7 @@ export default function MembersCard({
                   }
                 >
                   <ListItemAvatar>
-                    <PersonAvatar imageUrl={member.imageUrl} initials={member.initials} index={index} />
+                    <MemberAvatar member={member} index={index} />
                   </ListItemAvatar>
                   <ListItemText primary={member.name} secondary={memberNote(member)} />
                 </ListItem>
