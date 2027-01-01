@@ -146,7 +146,7 @@ function EventDetailsDialog({ event, open, onClose }: { event: GroupEvent; open:
  * Owner and Site Admins also get Edit Event (they add Events from the strip above).
  */
 export default function NextUpCard() {
-  const { shown, shownIsNext, shownIsOver, canManage, openEditor } = useGroupEvents()
+  const { today, shown, shownIsNext, shownIsOver, canManage, openEditor } = useGroupEvents()
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (!shown) {
@@ -164,6 +164,9 @@ export default function NextUpCard() {
       </Ticket>
     )
   }
+
+  // One from last night that's still going is dated before today, which the form would refuse.
+  const canEdit = canManage && shown.date >= today
 
   return (
     <Ticket stub={<DateStub dateKey={shown.date} />}>
@@ -185,14 +188,14 @@ export default function NextUpCard() {
         {shown.title}
       </Typography>
       <Typography sx={{ ...oneLineSx, color: bodyTextColor, fontSize: '0.95rem' }}>{whenAndWhere(shown)}</Typography>
-      {(shown.description || canManage) && (
+      {(shown.description || canEdit) && (
         <Stack direction="row" spacing={1} sx={{ ml: -1 }}>
           {shown.description && (
             <Button onClick={() => setDetailsOpen(true)} sx={{ ...panelButtonSx, px: 1 }}>
               View details
             </Button>
           )}
-          {canManage && (
+          {canEdit && (
             <Button onClick={() => openEditor(shown)} sx={{ ...panelButtonSx, px: 1 }}>
               Edit Event
             </Button>

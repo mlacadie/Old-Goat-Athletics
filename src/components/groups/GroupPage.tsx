@@ -85,7 +85,7 @@ export default function GroupPage({
             }}
           >
             <Stack spacing={2} sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: { xs: '1rem', md: '1.125rem' }, lineHeight: 1.7, color: bodyTextColor }}>
+              <Typography sx={{ fontSize: { xs: '1rem', md: '1.125rem' }, lineHeight: 1.7, color: bodyTextColor, whiteSpace: 'pre-line' }}>
                 {group.description}
               </Typography>
               {group.tags.length > 0 && (

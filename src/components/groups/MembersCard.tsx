@@ -189,15 +189,17 @@ export default function MembersCard({
                 sx={{ alignItems: 'center', minHeight: 44, borderBottom: hairline, minWidth: 0 }}
               >
                 <MemberAvatar member={member} index={index} size={28} />
-                <Typography noWrap sx={{ fontSize: '0.9rem', minWidth: 0 }}>
-                  {member.name}
+                {/* The note gets its own line, so a long name can't push it out of sight. */}
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography noWrap title={member.name} sx={{ fontSize: '0.9rem', lineHeight: 1.35 }}>
+                    {member.name}
+                  </Typography>
                   {note && (
-                    <Box component="span" sx={{ color: 'text.secondary' }}>
-                      {' · '}
+                    <Typography noWrap sx={{ fontSize: '0.75rem', lineHeight: 1.35, color: 'text.secondary' }}>
                       {note}
-                    </Box>
+                    </Typography>
                   )}
-                </Typography>
+                </Box>
               </Stack>
             )
           })}

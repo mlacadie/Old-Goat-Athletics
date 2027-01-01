@@ -60,12 +60,13 @@ export default function Contact() {
           </Typography>
           <Typography
             variant="h2"
+            component="h1"
             sx={{ fontSize: { xs: '2.2rem', md: '2.8rem' }, color: colors.navyDarker }}
           >
             Contact Us
           </Typography>
           <Typography sx={{ color: 'text.secondary', maxWidth: 560, fontSize: '1.05rem' }}>
-            Questions, ideas, or a club we should add to the directory? Reach out.
+            Questions, ideas, or a Group we should add to the directory? Reach out.
           </Typography>
         </Stack>
 

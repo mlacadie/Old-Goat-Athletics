@@ -8,12 +8,12 @@ import { TimePicker } from '@mui/x-date-pickers/TimePicker'
 import dayjs from 'dayjs'
 import type { DateKey } from '../../lib/calendar'
 import type { EventFormErrors } from '../../lib/eventForm'
-import type { EventWhen } from './eventWhen'
+import { runsPastMidnight, type EventWhen } from './eventWhen'
 
 /**
  * The Event form's Date, Starts, and Ends (optional) fields: MUI X pickers, styled by the site's
  * theme. Type into them, or open the calendar or clock. Phones get full-screen pickers. An
- * Event can't be dated before `minDate`.
+ * Event can't be dated before `minDate`. An end time earlier than the start is the next day, and Ends says so.
  */
 export default function EventWhenFields({
   when,
@@ -30,8 +30,8 @@ export default function EventWhenFields({
    */
   minDate: DateKey
 }) {
-  const fieldSlot = (field: 'date' | 'startTime' | 'endTime', required: boolean) => ({
-    textField: { fullWidth: true, required, error: Boolean(errors[field]), helperText: errors[field] },
+  const fieldSlot = (field: 'date' | 'startTime' | 'endTime', required: boolean, hint?: string) => ({
+    textField: { fullWidth: true, required, error: Boolean(errors[field]), helperText: errors[field] ?? hint },
     // 44px, to tap on phones.
     openPickerButton: { sx: { width: 44, height: 44 } },
   })
@@ -57,7 +57,7 @@ export default function EventWhenFields({
           value={when.end}
           onChange={(end) => onChange({ ...when, end })}
           slotProps={{
-            ...fieldSlot('endTime', false),
+            ...fieldSlot('endTime', false, runsPastMidnight(when) ? 'The next day' : undefined),
             actionBar: { actions: ['clear', 'accept'] },
           }}
         />

@@ -22,6 +22,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import { colors } from '../../theme'
 import { signInPath } from '../../data/navLinks'
 import { ADD_GROUP_PATH } from '../../data/groups'
+import { DEFAULT_COUNTRY, REGIONS } from '../../data/places'
 import type { GroupListing } from '../../types/group'
 import GroupCard from './GroupCard'
 import SportPills from './SportPills'
@@ -36,9 +37,14 @@ function filterOptions(values: (string | undefined)[]): string[] {
   return [ALL, ...new Set(values.filter((value): value is string => Boolean(value)))]
 }
 
+/** "Massachusetts" for a Group in "MA", so people can search for either. Undefined outside the US and Canada. */
+function stateName({ state, country = DEFAULT_COUNTRY }: GroupListing): string | undefined {
+  return REGIONS[country]?.options.find((option) => option.code === state)?.name
+}
+
 function matchesSearch(group: GroupListing, query: string) {
   if (!query) return true
-  const haystack = [group.name, group.sport, group.city, group.state, ...group.tags]
+  const haystack = [group.name, group.sport, group.city, group.state, stateName(group), ...group.tags]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()

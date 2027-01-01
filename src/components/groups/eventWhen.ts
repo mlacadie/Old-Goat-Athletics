@@ -1,5 +1,5 @@
 import dayjs, { type Dayjs } from 'dayjs'
-import type { DateKey, TimeOfDay } from '../../lib/calendar'
+import { endsNextDay, type DateKey, type TimeOfDay } from '../../lib/calendar'
 import type { GroupEvent } from '../../types/group'
 
 /** When an Event happens, as the Event form's pickers (`EventWhenFields`) hold it. Null when a field is empty. */
@@ -37,6 +37,12 @@ export function setWhenFormData(formData: FormData, when: EventWhen): void {
   formData.set('date', formValue(when.date, 'YYYY-MM-DD'))
   formData.set('startTime', formValue(when.start, 'HH:mm'))
   formData.set('endTime', formValue(when.end, 'HH:mm'))
+}
+
+/** The picked times are whole times that run past midnight, so the form can say so. */
+export function runsPastMidnight({ start, end }: EventWhen): boolean {
+  if (!start?.isValid() || !end?.isValid()) return false
+  return endsNextDay(start.format('HH:mm'), end.format('HH:mm'))
 }
 
 /** The picked date is a whole date before `today`, which the server would refuse (see `PAST_DATE_ERROR`). */

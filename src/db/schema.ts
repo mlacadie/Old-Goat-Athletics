@@ -168,7 +168,7 @@ export const events = pgTable(
     /** The day it happens, `YYYY-MM-DD`. */
     date: date('date').notNull(),
     startTime: time('start_time').notNull(),
-    /** Optional; when set, later than `startTime` on the same day. */
+    /** Optional. Earlier than `startTime` when the Event runs past midnight, into the next day. */
     endTime: time('end_time'),
     location: text('location').notNull(),
     /** Plain text, may be empty. Line breaks are kept when it's shown. */

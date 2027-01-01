@@ -51,8 +51,8 @@ export function parseEventForm(formData: FormData): { ok: true; event: EventInpu
   else if (!isTimeOfDay(startTime)) errors.startTime = 'Enter a time like 6:30 PM.'
 
   if (endTime && !isTimeOfDay(endTime)) errors.endTime = 'Enter a time like 8:00 PM.'
-  // `HH:MM` strings sort in time order.
-  else if (endTime && isTimeOfDay(startTime) && endTime <= startTime) errors.endTime = 'End after it starts.'
+  // An earlier end time is fine: the Event runs past midnight (see `endsNextDay`).
+  else if (endTime && endTime === startTime) errors.endTime = 'Pick a different time than the start.'
 
   if (!location) errors.location = 'Add where it is.'
   else if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location to ${EVENT_LIMITS.location} characters or fewer.`
