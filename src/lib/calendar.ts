@@ -190,6 +190,11 @@ export function nowTimeKey(): TimeOfDay {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
+/** How many minutes an Event runs, past midnight when it ends the next day. */
+export function eventMinutes(start: TimeOfDay, end: TimeOfDay): number {
+  return toMinutes(end) - toMinutes(start) + (endsNextDay(start, end) ? MINUTES_PER_DAY : 0)
+}
+
 /** How long an Event without an end time counts as still going, after it starts. */
 const DEFAULT_EVENT_MINUTES = 60
 
@@ -210,7 +215,7 @@ export function eventIsOver(
   now: TimeOfDay,
 ): boolean {
   // Both counted in minutes from midnight at the start of the Event's day.
-  let ends = event.endTime ? toMinutes(event.endTime) : toMinutes(event.startTime) + DEFAULT_EVENT_MINUTES
-  if (endsNextDay(event.startTime, event.endTime)) ends += MINUTES_PER_DAY
+  const length = event.endTime ? eventMinutes(event.startTime, event.endTime) : DEFAULT_EVENT_MINUTES
+  const ends = toMinutes(event.startTime) + length
   return ends <= daysBetween(event.date, today) * MINUTES_PER_DAY + toMinutes(now)
 }

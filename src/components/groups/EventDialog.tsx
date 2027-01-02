@@ -21,7 +21,7 @@ import type { DateKey } from '../../lib/calendar'
 import { EVENT_LIMITS, PAST_DATE_ERROR, type EventFormErrors } from '../../lib/eventForm'
 import type { GroupEvent } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
-import { initialWhen, isBeforeToday, setWhenFormData } from './eventWhen'
+import { initialWhen, isBefore, setWhenFormData } from './eventWhen'
 import EventWhenFields from './EventWhenFields'
 
 /** Which confirmation is open over the form, if any. */
@@ -57,6 +57,9 @@ export default function EventDialog({
   const [isConfirming, startConfirmTransition] = useTransition()
   const busy = isSaving || isConfirming
 
+  // An Event from last night that's still going keeps its date, so the rest of it can be edited.
+  const minDate = event && event.date < today ? event.date : today
+
   const close = () => {
     if (!busy) onClose()
   }
@@ -64,7 +67,7 @@ export default function EventDialog({
   const handleSubmit = (submitted: FormEvent<HTMLFormElement>) => {
     submitted.preventDefault()
     // The picker only marks a past date red; stop here rather than save an Event nobody would see.
-    if (isBeforeToday(when, today)) {
+    if (isBefore(when, minDate)) {
       setErrors({ date: PAST_DATE_ERROR })
       return
     }
@@ -133,7 +136,7 @@ export default function EventDialog({
               placeholder="Track workout, 5K, holiday social…"
               slotProps={{ htmlInput: { maxLength: EVENT_LIMITS.title } }}
             />
-            <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={today} />
+            <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={minDate} />
             <TextField
               {...fieldProps('location')}
               label="Location"

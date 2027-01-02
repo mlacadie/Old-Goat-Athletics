@@ -42,13 +42,22 @@ function stateName({ state, country = DEFAULT_COUNTRY }: GroupListing): string |
   return REGIONS[country]?.options.find((option) => option.code === state)?.name
 }
 
+/**
+ * Whether `query` starts a word of the Group's full state name ("kansas" isn't Arkansas). One or two
+ * letters are left to the abbreviation, so "ma" doesn't bring in Maine and Maryland.
+ */
+function matchesStateName(group: GroupListing, query: string): boolean {
+  if (query.length < 3) return false
+  return ` ${stateName(group) ?? ''}`.toLowerCase().includes(` ${query}`)
+}
+
 function matchesSearch(group: GroupListing, query: string) {
   if (!query) return true
-  const haystack = [group.name, group.sport, group.city, group.state, stateName(group), ...group.tags]
+  const haystack = [group.name, group.sport, group.city, group.state, ...group.tags]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
-  return haystack.includes(query)
+  return haystack.includes(query) || matchesStateName(group, query)
 }
 
 /** The Groups page. Each Group says whether the viewer owns it; `signedIn` decides where Add your Group goes. */

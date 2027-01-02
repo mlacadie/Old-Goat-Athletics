@@ -45,7 +45,7 @@ export function runsPastMidnight({ start, end }: EventWhen): boolean {
   return endsNextDay(start.format('HH:mm'), end.format('HH:mm'))
 }
 
-/** The picked date is a whole date before `today`, which the server would refuse (see `PAST_DATE_ERROR`). */
-export function isBeforeToday(when: EventWhen, today: DateKey): boolean {
-  return when.date !== null && when.date.isValid() && when.date.format('YYYY-MM-DD') < today
+/** The picked date is a whole date before `minDate`, the earliest the form takes (see `PAST_DATE_ERROR`). */
+export function isBefore(when: EventWhen, minDate: DateKey): boolean {
+  return when.date !== null && when.date.isValid() && when.date.format('YYYY-MM-DD') < minDate
 }

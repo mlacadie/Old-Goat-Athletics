@@ -23,6 +23,8 @@ export interface GroupEvents {
    * shows the next Event by default, so nothing reads as pressed before the viewer picks.
    */
   pickedId: string | undefined
+  /** Whether an Event can go in Next up: it's today or later, or from last night and still going. */
+  canPick: (event: GroupEvent) => boolean
   /** Shows an Event in Next up. */
   pick: (eventId: string) => void
   /** The viewer is the Owner or a Site Admin, so can add and edit Events. */
@@ -32,6 +34,12 @@ export interface GroupEvents {
 }
 
 export const GroupEventsContext = createContext<GroupEvents | null>(null)
+
+/** The Event that picking a day shows: its first that can be picked and isn't cancelled, if any. Undefined on past days. */
+export function eventToPick(dayEvents: GroupEvent[], canPick: GroupEvents['canPick']): GroupEvent | undefined {
+  const pickable = dayEvents.filter(canPick)
+  return pickable.find((event) => !event.cancelled) ?? pickable[0]
+}
 
 /** The Group page's Events, from the nearest `GroupEventsProvider`. */
 export function useGroupEvents(): GroupEvents {

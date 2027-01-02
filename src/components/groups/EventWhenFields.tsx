@@ -25,8 +25,8 @@ export default function EventWhenFields({
   onChange: (when: EventWhen) => void
   errors: EventFormErrors
   /**
-   * Earliest day the date picker offers: today, for new Events and edits alike. The picker only marks
-   * earlier days red; `EventDialog` refuses them on submit.
+   * Earliest day the date picker offers: today, or the Event's own date while one from last
+   * night is still going. The picker only marks earlier days red; `EventDialog` refuses them on submit.
    */
   minDate: DateKey
 }) {

@@ -15,9 +15,10 @@ const KICKER_GOLD = '#8a6414'
 
 /**
  * Next up keeps one height for most Events, so the page doesn't jump when another day is picked. It's a
- * minimum in rem, so the card still grows with larger text or on narrow screens instead of cutting off.
+ * minimum in rem, so the card still grows with larger text or a long location instead of cutting off.
+ * Phones get room for the time and place to take two lines.
  */
-const CARD_MIN_HEIGHT = { xs: '11.5rem', sm: '11rem' } as const
+const CARD_MIN_HEIGHT = { xs: '12.5rem', sm: '11rem' } as const
 
 /** Cuts text to one line with an ellipsis. */
 const oneLineSx = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as const
@@ -146,7 +147,7 @@ function EventDetailsDialog({ event, open, onClose }: { event: GroupEvent; open:
  * Owner and Site Admins also get Edit Event (they add Events from the strip above).
  */
 export default function NextUpCard() {
-  const { today, shown, shownIsNext, shownIsOver, canManage, openEditor } = useGroupEvents()
+  const { shown, shownIsNext, shownIsOver, canManage, openEditor } = useGroupEvents()
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (!shown) {
@@ -164,9 +165,6 @@ export default function NextUpCard() {
       </Ticket>
     )
   }
-
-  // One from last night that's still going is dated before today, which the form would refuse.
-  const canEdit = canManage && shown.date >= today
 
   return (
     <Ticket stub={<DateStub dateKey={shown.date} />}>
@@ -187,15 +185,18 @@ export default function NextUpCard() {
       >
         {shown.title}
       </Typography>
-      <Typography sx={{ ...oneLineSx, color: bodyTextColor, fontSize: '0.95rem' }}>{whenAndWhere(shown)}</Typography>
-      {(shown.description || canEdit) && (
+      {/* Wraps rather than cutting off, so the location always shows, even on phones. */}
+      <Typography sx={{ maxWidth: '100%', overflowWrap: 'anywhere', color: bodyTextColor, fontSize: '0.95rem' }}>
+        {whenAndWhere(shown)}
+      </Typography>
+      {(shown.description || canManage) && (
         <Stack direction="row" spacing={1} sx={{ ml: -1 }}>
           {shown.description && (
             <Button onClick={() => setDetailsOpen(true)} sx={{ ...panelButtonSx, px: 1 }}>
               View details
             </Button>
           )}
-          {canEdit && (
+          {canManage && (
             <Button onClick={() => openEditor(shown)} sx={{ ...panelButtonSx, px: 1 }}>
               Edit Event
             </Button>
