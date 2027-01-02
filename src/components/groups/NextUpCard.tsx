@@ -97,9 +97,10 @@ function DateStub({ dateKey }: { dateKey: string }) {
   )
 }
 
-/** "Sat, Jan 9, 8:00 to 9:30 AM · Schenley Oval track" */
+/** "Sat, Jan 9, 8:00 to 9:30 AM · Schenley Oval track", or just the date and time without a location. */
 function whenAndWhere(event: GroupEvent): string {
-  return `${formatDay(event.date)}, ${formatTimeRange(event.startTime, event.endTime)} · ${event.location}`
+  const when = `${formatDay(event.date)}, ${formatTimeRange(event.startTime, event.endTime)}`
+  return event.location ? `${when} · ${event.location}` : when
 }
 
 /** The whole Event, with its details, from View details. */

@@ -35,6 +35,12 @@ function whenText(event: GroupEvent): string {
   return `${formatDay(event.date)}, ${formatTimeRange(event.startTime, event.endTime)}`
 }
 
+/** The Where line: none for an Event without a location, unless an edit just removed it (`was`). */
+function whereDetails(event: GroupEvent, was?: string): NotificationDetail[] {
+  if (!event.location && !was) return []
+  return [{ label: 'Where', text: event.location || 'No location set', was }]
+}
+
 /** Tells a Group's Members about one of its Events, unless it's over. */
 async function notifyAboutEvent(
   groupId: string,
@@ -52,7 +58,7 @@ async function notifyAboutEvent(
       heading: event.title,
       details: [
         { label: 'When', text: whenText(event) },
-        { label: 'Where', text: event.location },
+        ...whereDetails(event),
       ],
       body: event.description,
       event: { date: event.date, startTime: event.startTime, endTime: event.endTime },
@@ -84,7 +90,7 @@ export async function eventChanged(
     intro: `${groupName} changed an Event`,
     details: [
       { label: 'When', text: whenText(event), was: newWhen ? whenText(before) : undefined },
-      { label: 'Where', text: event.location, was: newWhere ? before.location : undefined },
+      ...whereDetails(event, newWhere ? before.location : undefined),
     ],
   }))
 }

@@ -239,7 +239,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 
 **What it is:** Things happening on a date: workouts, races, socials.
 
-- An Event has a title, date, start time (optional end time), location, and description.
+- An Event has a title, date, start time (optional end time), optional location, and description.
 - The Group page shows **upcoming Events** as a list and/or **Calendar**. Past Events drop off or move to a "past" view.
 - The Owner can edit or cancel Events.
 - Creating, changing, or cancelling an Event triggers a Notification (once **Notifications** exists).
@@ -341,7 +341,7 @@ Notification ──> User (recipient), Announcement | Event (source)
 | **Join request** | user, group, requested at. Stored in the `join_requests` table: at most one pending per User and Group. Approving makes a Membership; declining deletes it. |
 | **Membership** | user, group, joined at. Stored in the `memberships` table. The Owner has no Membership (ownership is `Group.owner`); a role column (e.g. co-admins) may come later. |
 | **Announcement** | id, group, author, title, body, created at, edited at. Stored in the `announcements` table. |
-| **Event** | id, group, author, title, description, location, date, start time, end time (optional), cancelled, created/updated at. Stored in the `events` table, in the Group's local time. |
+| **Event** | id, group, author, title, description, location (optional), date, start time, end time (optional), cancelled, created/updated at. Stored in the `events` table, in the Group's local time. |
 | **Notification** | id, recipient, source (Announcement/Event), channel, sent at, status |
 
 Groups are stored in the `groups` table (see [ARCHITECTURE.md](ARCHITECTURE.md)). `image` is optional; Groups without one use the default Group image.

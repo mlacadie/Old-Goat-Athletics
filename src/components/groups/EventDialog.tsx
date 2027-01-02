@@ -29,7 +29,7 @@ type Confirming = 'cancel' | 'delete' | null
 
 /**
  * The Event form (design D), for the Owner and Site Admins: Title, Date, Starts, Ends (optional),
- * Location, and Details. Empty to add an Event, filled in to edit `event`, which also offers
+ * Location (optional), and Details (optional). Empty to add an Event, filled in to edit `event`, which also offers
  * Cancel this Event (or Restore Event) and Delete, each after asking. The page refreshes with the
  * change once the server saves. Fills the screen on phones.
  */
@@ -139,8 +139,7 @@ export default function EventDialog({
             <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={minDate} />
             <TextField
               {...fieldProps('location')}
-              label="Location"
-              required
+              label="Location (optional)"
               fullWidth
               defaultValue={event?.location}
               slotProps={{ htmlInput: { maxLength: EVENT_LIMITS.location } }}

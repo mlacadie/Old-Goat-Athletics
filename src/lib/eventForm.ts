@@ -68,8 +68,7 @@ export function parseEventForm(formData: FormData): { ok: true; event: EventInpu
     errors.endTime = `Check AM and PM. An Event past midnight can last up to ${MAX_OVERNIGHT_HOURS} hours.`
   }
 
-  if (!location) errors.location = 'Add where it is.'
-  else if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location to ${EVENT_LIMITS.location} characters or fewer.`
+  if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location to ${EVENT_LIMITS.location} characters or fewer.`
 
   if (description.length > EVENT_LIMITS.description) {
     errors.description = `Keep the details to ${EVENT_LIMITS.description} characters or fewer.`
