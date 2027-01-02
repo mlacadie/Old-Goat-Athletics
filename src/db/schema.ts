@@ -133,9 +133,9 @@ export const announcements = pgTable(
       .references(() => groups.id, { onDelete: 'cascade' }),
     /**
      * The Clerk user id of whoever posted it (the Owner or a Site Admin). Not a foreign key, so an
-     * Announcement outlives its author's account, like `groups.ownerId`.
+     * Announcement outlives its author's account; `deleteUser` (lib/users.ts) clears it to null.
      */
-    authorId: text('author_id').notNull(),
+    authorId: text('author_id'),
     title: text('title').notNull(),
     /** Plain text. Line breaks are kept when it's shown. */
     body: text('body').notNull(),
@@ -162,8 +162,8 @@ export const events = pgTable(
     groupId: text('group_id')
       .notNull()
       .references(() => groups.id, { onDelete: 'cascade' }),
-    /** The Clerk user id of whoever posted it. Not a foreign key, like `announcements.authorId`. */
-    authorId: text('author_id').notNull(),
+    /** The Clerk user id of whoever posted it; null once they delete their account, like `announcements.authorId`. */
+    authorId: text('author_id'),
     title: text('title').notNull(),
     /** The day it happens, `YYYY-MM-DD`. */
     date: date('date').notNull(),

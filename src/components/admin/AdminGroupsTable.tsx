@@ -84,6 +84,11 @@ function StatusChip({ status }: { status: Exclude<GroupStatus, 'approved'> }) {
   )
 }
 
+/** Marks a Group whose Owner's account was deleted, so a Site Admin can decide what to do with it. */
+function NoOwnerChip() {
+  return <Chip label="No Owner" size="small" color="error" variant="outlined" sx={{ fontWeight: 700 }} />
+}
+
 interface Props {
   groups: AdminGroup[]
   /** `review`: Groups waiting for approval, with Approve and Reject. `manage`: every Group, with Edit and Delete. */
@@ -129,7 +134,7 @@ export default function AdminGroupsTable({ groups, mode, emptyMessage, label }: 
                   )}
                 </TableCell>
                 <TableCell>{group.location || '–'}</TableCell>
-                <TableCell>{group.ownerName ?? 'Unknown'}</TableCell>
+                <TableCell>{group.ownerName ?? <NoOwnerChip />}</TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>{group.added}</TableCell>
                 <TableCell align="right">
                   <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end', alignItems: 'flex-start' }}>

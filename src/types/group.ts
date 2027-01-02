@@ -106,6 +106,9 @@ export interface GroupMember {
   userId?: string
 }
 
+/** A Group the User owns and has to delete before they can delete their account. */
+export type OwnedGroup = Pick<Group, 'id' | 'name'>
+
 /** A Group on the Admin page: enough to find it and act on it. */
 export interface AdminGroup {
   id: string
@@ -113,7 +116,7 @@ export interface AdminGroup {
   sport: string
   /** "City, ST", or empty when the Group has no city or state. */
   location: string
-  /** The Owner's display name, or null when they have no account row. */
+  /** The Owner's display name, or null when their account is gone. */
   ownerName: string | null
   /** When the Group was added, in US Eastern time, e.g. "Jan 5, 2026". */
   added: string

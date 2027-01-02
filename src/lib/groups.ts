@@ -4,7 +4,7 @@ import { and, asc, desc, eq, isNotNull, like, ne, or, sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import { groups, joinRequests, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
-import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
+import type { AdminGroup, Group, GroupListing, KnownCity, OwnedGroup } from '../types/group'
 import type { GroupInput } from './groupForm'
 import { listGroupPhotos } from './groupPhotos'
 import { deleteImage } from './imageStore'
@@ -71,6 +71,15 @@ export async function getInviteToken(groupId: string): Promise<string | null> {
   return row?.visibility === 'private' ? row.inviteToken : null
 }
 
+/** Every Group `userId` owns, pending and rejected ones too, sorted by name. */
+export async function listOwnedGroups(userId: string): Promise<OwnedGroup[]> {
+  return getDb()
+    .select({ id: groups.id, name: groups.name })
+    .from(groups)
+    .where(eq(groups.ownerId, userId))
+    .orderBy(asc(groups.name))
+}
+
 /** A URL-safe slug from a Group name: "Old Goats & Friends!" becomes "old-goats-and-friends". */
 function slugify(name: string): string {
   const slug = name
@@ -99,13 +108,19 @@ async function uniqueGroupId(name: string): Promise<string> {
   return `${base}-${suffix}`
 }
 
-/** Adds a Group owned by `ownerId` and returns its id. Public unless the input says private. */
+/**
+ * Adds a Group owned by `ownerId` and returns its id. Public unless the input says private. Throws if
+ * the Owner has no account row (see `ensureUser`), so a Group isn't added for someone who deleted their
+ * account while it was saving.
+ */
 export async function createGroup(input: GroupValues, ownerId: string): Promise<string> {
   const id = await uniqueGroupId(input.name)
   const visibility = input.visibility ?? 'public'
+  // Null without an account row, which the column refuses, so the check is in the same statement.
+  const existingOwnerId = sql`(select ${users.id} from ${users} where ${users.id} = ${ownerId})`
   await getDb()
     .insert(groups)
-    .values({ ...input, id, ownerId, visibility, inviteToken: visibility === 'private' ? newInviteToken() : null })
+    .values({ ...input, id, ownerId: existingOwnerId, visibility, inviteToken: visibility === 'private' ? newInviteToken() : null })
   return id
 }
 
