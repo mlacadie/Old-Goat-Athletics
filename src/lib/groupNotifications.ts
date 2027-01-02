@@ -4,6 +4,7 @@ import type { NotificationDetail } from '../types/notification'
 import type { AnnouncementInput } from './announcementForm'
 import { formatDay, formatTimeRange } from './calendar'
 import { isOverEverywhere } from './events'
+import { joinRequestSource } from './notificationSources'
 import { notify } from './notifications'
 import { getUserDisplayName } from './users'
 
@@ -134,7 +135,7 @@ export async function groupReviewed(groupId: string, outcome: 'approved' | 'reje
 export async function joinRequested(groupId: string, requesterId: string): Promise<void> {
   await notify({
     groupId,
-    source: `join-request:${requesterId}`,
+    source: joinRequestSource(requesterId),
     audience: 'owner',
     oncePerDay: true,
     write: async (groupName) => {

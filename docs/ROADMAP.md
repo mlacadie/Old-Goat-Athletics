@@ -15,6 +15,7 @@ Each feature has a short name. Use that name when we talk about building it. Eac
 | #12 | **Next.js Migration** | Move from Vite on GitHub Pages to Next.js on Vercel, with no visible changes | – | Done |
 | #13 | **TypeScript** | Convert the codebase to TypeScript (`strict`), with no behavior changes | Next.js Migration | Done |
 | #1 | **Accounts** | Sign up, sign in, sign out, profile with contact info | Next.js Migration | Done |
+| #65 | **Delete Account** | Users delete their own account from their Profile | Accounts | Done |
 | #32 | **Clerk Production** | Move the live site's sign-in to a Clerk Production instance on a custom domain. **Needed before launch.** | Accounts | Planned |
 | #2 | **Group Pages** | Each Group gets its own page, opened from its Group card | Next.js Migration | Done |
 | #3 | **Add a Group** | Signed-in Users add their own Group to the directory | Accounts | Done |
@@ -84,7 +85,7 @@ When a feature ships, change its status here, close its issue, and remove the **
 - Create the Clerk Production instance and add the DNS records it asks for.
 - Google sign-in needs our own Google OAuth credentials in production (Development uses Clerk's shared ones).
 - Production keys go in Vercel's **Production** environment only. Previews and local development keep the Development instance.
-- Redo the Clerk setup in the Production instance: the custom session token (`{ "metadata": "{{user.public_metadata}}" }`), each Site Admin's `{ "role": "admin" }`, and a webhook endpoint on the new domain with its own `CLERK_WEBHOOK_SIGNING_SECRET` (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+- Redo the Clerk setup in the Production instance: turn off **Allow users to delete their accounts** (see **Deleting an account** in [ARCHITECTURE.md](ARCHITECTURE.md)), the custom session token (`{ "metadata": "{{user.public_metadata}}" }`), each Site Admin's `{ "role": "admin" }`, and a webhook endpoint on the new domain with its own `CLERK_WEBHOOK_SIGNING_SECRET` (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 - **Open:** a Production instance starts with no Users, and Users there get new Clerk ids. Anyone who signed up on the live site so far would need to sign up again, and their `users` rows, Memberships, and Groups' `owner_id` would point at old ids. Do we start the live database fresh at launch, or move existing Users and Groups over to their new ids?
 
 **Done when:** the live site runs on the custom domain with Clerk Production keys; sign-up, sign-in (email and Google), the webhook, and Site Admin access all work there; and previews still use the Development instance.
@@ -371,7 +372,7 @@ Decide these before or while building the feature in brackets.
 2. ~~**[Announcements / Events]** Can only the Owner post, or can they promote Members to co-admins?~~ Only the Owner (and Site Admins) for now. Co-admins can come later, as a role on Membership.
 3. ~~**[Add a Group]** Do new Groups appear immediately, or does a Site Admin approve them first?~~ Immediately for now. Site Admin approval is required before launch (**Group Approval**), which also handles duplicates and spam.
 4. ~~**[Add a Group]** The Groups already in `clubs.json` have no Owner. Are they claimed by someone, owned by a Site Admin, or left read-only?~~ They are test placeholders owned by `"site-admin"`. No claiming flow is needed.
-5. **[Accounts]** What happens to a Group if its Owner leaves or deletes their account? Can ownership transfer?
+5. ~~**[Accounts]** What happens to a Group if its Owner leaves or deletes their account? Can ownership transfer?~~ Owners delete their Groups before they can delete their account. If staff delete the account in Clerk instead, the Group stays and the Admin page marks it **No Owner**. Ownership can't transfer yet; it could come later.
 6. ~~**[Accounts]** Is the phone number required, optional, or only asked for if the User wants texts?~~ Not collected for the January release. Revisit with **Notifications** when texts are added.
 7. ~~**[Notifications]** Can Members choose a channel per Group, mute a Group, or get a digest instead of every post?~~ They can mute a Group. No digest or per-Group channel for now.
 8. ~~**[Members-only Content]** Can a Member hide themselves from the Members list?~~ No, not for now. Add a setting later if Members ask for one.

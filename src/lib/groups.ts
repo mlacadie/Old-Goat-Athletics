@@ -4,7 +4,7 @@ import { and, asc, desc, eq, isNotNull, like, ne, or, sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import { groups, joinRequests, users } from '../db/schema'
 import { MAX_GROUP_LINKS } from '../data/groups'
-import type { AdminGroup, Group, GroupListing, KnownCity } from '../types/group'
+import type { AdminGroup, Group, GroupListing, KnownCity, OwnedGroup } from '../types/group'
 import type { GroupInput } from './groupForm'
 import { listGroupPhotos } from './groupPhotos'
 import { deleteImage } from './imageStore'
@@ -69,6 +69,15 @@ export const getGroup = cache(async (id: string): Promise<Group | undefined> => 
 export async function getInviteToken(groupId: string): Promise<string | null> {
   const row = await getGroupRow(groupId)
   return row?.visibility === 'private' ? row.inviteToken : null
+}
+
+/** Every Group `userId` owns, pending and rejected ones too, sorted by name. */
+export async function listOwnedGroups(userId: string): Promise<OwnedGroup[]> {
+  return getDb()
+    .select({ id: groups.id, name: groups.name })
+    .from(groups)
+    .where(eq(groups.ownerId, userId))
+    .orderBy(asc(groups.name))
 }
 
 /** A URL-safe slug from a Group name: "Old Goats & Friends!" becomes "old-goats-and-friends". */

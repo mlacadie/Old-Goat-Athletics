@@ -2,9 +2,10 @@ import 'server-only'
 import { eq, sql } from 'drizzle-orm'
 import { currentUser, type User as ClerkUser, type UserJSON } from '@clerk/nextjs/server'
 import { getDb } from '../db'
-import { users } from '../db/schema'
+import { announcements, events, notifications, users } from '../db/schema'
 import { getDisplayName } from './displayName'
 import { isUuid } from './ids'
+import { joinRequestSource } from './notificationSources'
 
 /** The parts of a Clerk account the users table mirrors. */
 export interface UserRecord {
@@ -66,8 +67,21 @@ export async function ensureUser(userId: string): Promise<void> {
   await syncUser(userRecordFromClerk(clerkUser))
 }
 
+/**
+ * Deletes what the database holds about a User whose account is gone. Their Memberships, Requests to
+ * join, and Notifications go with the row. What they posted stays with its Group, no longer linked to
+ * them, and emails telling Owners they asked to join (which name them) go too. Groups they still own
+ * are kept without an Owner, for a Site Admin to deal with. Safe to repeat, and a batch runs as one
+ * transaction, so it's never half done.
+ */
 export async function deleteUser(userId: string): Promise<void> {
-  await getDb().delete(users).where(eq(users.id, userId))
+  const db = getDb()
+  await db.batch([
+    db.update(announcements).set({ authorId: null }).where(eq(announcements.authorId, userId)),
+    db.update(events).set({ authorId: null }).where(eq(events.authorId, userId)),
+    db.delete(notifications).where(eq(notifications.source, joinRequestSource(userId))),
+    db.delete(users).where(eq(users.id, userId)),
+  ])
 }
 
 export async function getEmailNotifications(userId: string): Promise<boolean> {
