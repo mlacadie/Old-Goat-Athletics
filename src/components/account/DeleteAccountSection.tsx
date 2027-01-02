@@ -30,13 +30,17 @@ export default function DeleteAccountSection({ ownedGroups }: { ownedGroups: Own
     setError(null)
     startTransition(async () => {
       try {
-        if ((await deleteAccount()) === 'ownsGroups') {
+        const result = await deleteAccount()
+        if (result === 'deleted') {
+          // A full page load, so nothing of the deleted account is left in the browser.
+          window.location.assign('/')
+        } else if (result === 'ownsGroups') {
           // They added a Group since this page loaded. Refreshing lists it.
           router.refresh()
-          return
+        } else {
+          // Clerk asks them to confirm only once, so a second refusal comes back here, whatever the types say.
+          setError('Couldn’t confirm it’s you, so your account wasn’t deleted. Please try again.')
         }
-        // A full page load, so nothing of the deleted account is left in the browser.
-        window.location.assign('/')
       } catch (caught) {
         setError(clerkErrorMessage(caught, 'Couldn’t delete your account. Please try again.'))
       }

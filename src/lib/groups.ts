@@ -108,13 +108,19 @@ async function uniqueGroupId(name: string): Promise<string> {
   return `${base}-${suffix}`
 }
 
-/** Adds a Group owned by `ownerId` and returns its id. Public unless the input says private. */
+/**
+ * Adds a Group owned by `ownerId` and returns its id. Public unless the input says private. Throws if
+ * the Owner has no account row (see `ensureUser`), so a Group isn't added for someone who deleted their
+ * account while it was saving.
+ */
 export async function createGroup(input: GroupValues, ownerId: string): Promise<string> {
   const id = await uniqueGroupId(input.name)
   const visibility = input.visibility ?? 'public'
+  // Null without an account row, which the column refuses, so the check is in the same statement.
+  const existingOwnerId = sql`(select ${users.id} from ${users} where ${users.id} = ${ownerId})`
   await getDb()
     .insert(groups)
-    .values({ ...input, id, ownerId, visibility, inviteToken: visibility === 'private' ? newInviteToken() : null })
+    .values({ ...input, id, ownerId: existingOwnerId, visibility, inviteToken: visibility === 'private' ? newInviteToken() : null })
   return id
 }
 
