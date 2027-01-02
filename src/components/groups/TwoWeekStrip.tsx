@@ -34,7 +34,7 @@ import type { GroupEvent } from '../../types/group'
 import GroupCalendar from './GroupCalendar'
 import EventsTooltip from './EventsTooltip'
 import { dayLook, stepButtonSx } from './styles'
-import { useGroupEvents } from './useGroupEvents'
+import { eventToPick, useGroupEvents } from './useGroupEvents'
 
 /** How many days the strip shows, starting today, and how far its arrows step. */
 const STRIP_DAYS = 14
@@ -79,15 +79,15 @@ function DayLabel({ day }: { day: StripDay }) {
 }
 
 /**
- * A day with Events, with their details in a tooltip. Upcoming days are buttons that show their first
- * Event (the first not cancelled, if any) in Next up; past days only take focus, for the tooltip. See
+ * A day with Events, with their details in a tooltip. Upcoming days (and last night, while its
+ * Event is still going) are buttons that show their `toPick` in Next up; past days only take focus, for the tooltip. See
  * `dayLook` for its colors.
  */
 function EventDay({
   day,
   dayEvents,
   isToday,
-  isPast,
+  toPick,
   shown,
   pressed,
   onPick,
@@ -95,7 +95,8 @@ function EventDay({
   day: StripDay
   dayEvents: GroupEvent[]
   isToday: boolean
-  isPast: boolean
+  /** The Event that picking this day shows (see `eventToPick`). None: it's past. */
+  toPick: GroupEvent | undefined
   /** This day's Event is in Next up. */
   shown: boolean
   pressed: boolean
@@ -105,11 +106,11 @@ function EventDay({
   const sx = {
     ...cellSx,
     width: '100%',
-    ...dayLook({ isToday, isPast, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
+    ...dayLook({ isToday, isPast: !toPick, hasEvents: true, allCancelled: dayEvents.every((event) => event.cancelled), shown }),
     transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
     '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
   }
-  if (isPast) {
+  if (!toPick) {
     // Not a button, since it can't go in Next up: it takes focus only so keyboards reach the tooltip,
     // whose details describe it.
     return (
@@ -123,7 +124,7 @@ function EventDay({
   return (
     <EventsTooltip events={dayEvents} pickable>
       <ButtonBase
-        onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
+        onClick={() => onPick(toPick)}
         aria-label={`${formatLongDay(day.dateKey)}: ${titles}`}
         aria-pressed={pressed}
         aria-current={isToday ? 'date' : undefined}
@@ -144,7 +145,7 @@ function EventDay({
  * closes once something is picked there, and the strip moves to show that day. The Owner and Site Admins also get Add an Event.
  */
 export default function TwoWeekStrip() {
-  const { today, events, loaded, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
+  const { today, events, loaded, shown, pickedId, canPick, pick, canManage, openEditor } = useGroupEvents()
   const [calendarOpen, setCalendarOpen] = useState(false)
   // On phones the Calendar fills the screen, so its days stay 44px wide.
   const theme = useTheme()
@@ -231,7 +232,7 @@ export default function TwoWeekStrip() {
                   day={day}
                   dayEvents={dayEvents}
                   isToday={isToday}
-                  isPast={isPast}
+                  toPick={eventToPick(dayEvents, canPick)}
                   shown={shown?.date === day.dateKey}
                   pressed={pickedId !== undefined && shown?.date === day.dateKey}
                   onPick={(event) => pick(event.id)}

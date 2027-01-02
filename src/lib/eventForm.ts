@@ -1,4 +1,4 @@
-import { isDateKey, isTimeOfDay } from './calendar'
+import { endsNextDay, eventMinutes, isDateKey, isTimeOfDay } from './calendar'
 
 /** Length limits for an Event. The form shows them; the server enforces them. */
 export const EVENT_LIMITS = {
@@ -6,6 +6,12 @@ export const EVENT_LIMITS = {
   location: 120,
   description: 2000,
 } as const
+
+/**
+ * The longest an Event that runs past midnight can be. An AM/PM slip in the end time adds 12 hours, so
+ * this catches those instead of saving an Event that lasts most of a day.
+ */
+const MAX_OVERNIGHT_HOURS = 12
 
 /** What the Owner writes in an Event. Dates are `YYYY-MM-DD`, times `HH:MM`, in the Group's local time. */
 export interface EventInput {
@@ -51,11 +57,18 @@ export function parseEventForm(formData: FormData): { ok: true; event: EventInpu
   else if (!isTimeOfDay(startTime)) errors.startTime = 'Enter a time like 6:30 PM.'
 
   if (endTime && !isTimeOfDay(endTime)) errors.endTime = 'Enter a time like 8:00 PM.'
-  // `HH:MM` strings sort in time order.
-  else if (endTime && isTimeOfDay(startTime) && endTime <= startTime) errors.endTime = 'End after it starts.'
+  // An earlier end time is fine: the Event runs past midnight (see `endsNextDay`).
+  else if (endTime && endTime === startTime) errors.endTime = 'Pick a different time than the start.'
+  else if (
+    endTime &&
+    isTimeOfDay(startTime) &&
+    endsNextDay(startTime, endTime) &&
+    eventMinutes(startTime, endTime) > MAX_OVERNIGHT_HOURS * 60
+  ) {
+    errors.endTime = `Check AM and PM. An Event past midnight can last up to ${MAX_OVERNIGHT_HOURS} hours.`
+  }
 
-  if (!location) errors.location = 'Add where it is.'
-  else if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location to ${EVENT_LIMITS.location} characters or fewer.`
+  if (location.length > EVENT_LIMITS.location) errors.location = `Keep the location to ${EVENT_LIMITS.location} characters or fewer.`
 
   if (description.length > EVENT_LIMITS.description) {
     errors.description = `Keep the details to ${EVENT_LIMITS.description} characters or fewer.`

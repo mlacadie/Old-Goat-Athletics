@@ -159,9 +159,19 @@ export function formatTime(time: TimeOfDay): string {
   return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`
 }
 
-/** "6:30 PM", or "6:30 to 8:00 PM" with an end time ("11:00 AM to 1:00 PM" across noon). */
+/** Whether an Event runs past midnight: its end time is earlier in the day than its start. */
+export function endsNextDay(start: TimeOfDay, end: TimeOfDay | null): boolean {
+  // `HH:MM` strings sort in time order.
+  return end !== null && end < start
+}
+
+/**
+ * "6:30 PM", or "6:30 to 8:00 PM" with an end time ("11:00 AM to 1:00 PM" across noon, "10:00 PM to
+ * 1:00 AM (next day)" past midnight).
+ */
 export function formatTimeRange(start: TimeOfDay, end: TimeOfDay | null): string {
   if (!end) return formatTime(start)
+  if (endsNextDay(start, end)) return `${formatTime(start)} to ${formatTime(end)} (next day)`
   const [startText, startSuffix] = formatTime(start).split(' ')
   const endText = formatTime(end)
   return endText.endsWith(startSuffix) ? `${startText} to ${endText}` : `${formatTime(start)} to ${endText}`
@@ -180,8 +190,15 @@ export function nowTimeKey(): TimeOfDay {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
+/** How many minutes an Event runs, past midnight when it ends the next day. */
+export function eventMinutes(start: TimeOfDay, end: TimeOfDay): number {
+  return toMinutes(end) - toMinutes(start) + (endsNextDay(start, end) ? MINUTES_PER_DAY : 0)
+}
+
 /** How long an Event without an end time counts as still going, after it starts. */
 const DEFAULT_EVENT_MINUTES = 60
+
+const MINUTES_PER_DAY = 24 * 60
 
 function toMinutes(time: TimeOfDay): number {
   const [hours, minutes] = time.split(':').map(Number)
@@ -189,15 +206,16 @@ function toMinutes(time: TimeOfDay): number {
 }
 
 /**
- * Whether an Event has finished by `now` on `today`: an earlier day, or earlier today and past its
- * end time (or an hour after it started, when it has no end time).
+ * Whether an Event has finished by `now` on `today`: past its end time, which is on the next day when
+ * it runs past midnight (or an hour after it started, when it has no end time).
  */
 export function eventIsOver(
   event: { date: DateKey; startTime: TimeOfDay; endTime: TimeOfDay | null },
   today: DateKey,
   now: TimeOfDay,
 ): boolean {
-  if (event.date !== today) return event.date < today
-  const ends = event.endTime ? toMinutes(event.endTime) : toMinutes(event.startTime) + DEFAULT_EVENT_MINUTES
-  return ends <= toMinutes(now)
+  // Both counted in minutes from midnight at the start of the Event's day.
+  const length = event.endTime ? eventMinutes(event.startTime, event.endTime) : DEFAULT_EVENT_MINUTES
+  const ends = toMinutes(event.startTime) + length
+  return ends <= daysBetween(event.date, today) * MINUTES_PER_DAY + toMinutes(now)
 }

@@ -15,9 +15,10 @@ const KICKER_GOLD = '#8a6414'
 
 /**
  * Next up keeps one height for most Events, so the page doesn't jump when another day is picked. It's a
- * minimum in rem, so the card still grows with larger text or on narrow screens instead of cutting off.
+ * minimum in rem, so the card still grows with larger text or a long location instead of cutting off.
+ * Phones get room for the time and place to take two lines.
  */
-const CARD_MIN_HEIGHT = { xs: '11.5rem', sm: '11rem' } as const
+const CARD_MIN_HEIGHT = { xs: '12.5rem', sm: '11rem' } as const
 
 /** Cuts text to one line with an ellipsis. */
 const oneLineSx = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as const
@@ -96,9 +97,10 @@ function DateStub({ dateKey }: { dateKey: string }) {
   )
 }
 
-/** "Sat, Jan 9, 8:00 to 9:30 AM · Schenley Oval track" */
+/** "Sat, Jan 9, 8:00 to 9:30 AM · Schenley Oval track", or just the date and time without a location. */
 function whenAndWhere(event: GroupEvent): string {
-  return `${formatDay(event.date)}, ${formatTimeRange(event.startTime, event.endTime)} · ${event.location}`
+  const when = `${formatDay(event.date)}, ${formatTimeRange(event.startTime, event.endTime)}`
+  return event.location ? `${when} · ${event.location}` : when
 }
 
 /** The whole Event, with its details, from View details. */
@@ -184,7 +186,10 @@ export default function NextUpCard() {
       >
         {shown.title}
       </Typography>
-      <Typography sx={{ ...oneLineSx, color: bodyTextColor, fontSize: '0.95rem' }}>{whenAndWhere(shown)}</Typography>
+      {/* Wraps rather than cutting off, so the location always shows, even on phones. */}
+      <Typography sx={{ maxWidth: '100%', overflowWrap: 'anywhere', color: bodyTextColor, fontSize: '0.95rem' }}>
+        {whenAndWhere(shown)}
+      </Typography>
       {(shown.description || canManage) && (
         <Stack direction="row" spacing={1} sx={{ ml: -1 }}>
           {shown.description && (

@@ -34,9 +34,11 @@ function EventSummary({ event }: { event: GroupEvent }) {
       <Typography component="span" sx={{ fontSize: '0.8rem', color: bodyTextColor }}>
         {formatDay(event.date)}, {formatTimeRange(event.startTime, event.endTime)}
       </Typography>
-      <Typography component="span" sx={{ fontSize: '0.8rem', color: bodyTextColor, overflowWrap: 'anywhere' }}>
-        {event.location}
-      </Typography>
+      {event.location && (
+        <Typography component="span" sx={{ fontSize: '0.8rem', color: bodyTextColor, overflowWrap: 'anywhere' }}>
+          {event.location}
+        </Typography>
+      )}
       {event.description && (
         <Typography component="span" sx={{ ...clampSx, fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
           {event.description}

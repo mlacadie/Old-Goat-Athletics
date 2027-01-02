@@ -82,11 +82,16 @@ export function normalizeLinkUrl(raw: string): string | null {
 /**
  * A city as typed, with extra spaces removed. All-lowercase or all-caps input gets capitalized
  * ("san diego" and "SAN DIEGO" become "San Diego"); anything else is kept as typed, so "McLean" survives.
+ * So are all-caps names of up to 3 letters, which are usually abbreviations ("NYC"). After an apostrophe,
+ * only a longer word is capitalized: "O'Fallon", but "St. John's".
  */
 export function tidyPlaceName(raw: string): string {
   const name = raw.replace(/\s+/g, ' ').trim()
   if (name !== name.toLowerCase() && name !== name.toUpperCase()) return name
-  return name.toLowerCase().replace(/(^|[\s\-.'])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
+  if (/^\p{Lu}{2,3}$/u.test(name)) return name
+  return name
+    .toLowerCase()
+    .replace(/(^|[\s\-.]|['’](?=\p{L}{2}))(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
 }
 
 /** Comma-separated tags, trimmed, without blanks or repeats (ignoring case). */
@@ -137,7 +142,8 @@ export function parseGroupForm(
   const sport = text(formData, 'sport')
   if (!isSport(sport)) errors.sport = 'Pick a sport. Choose Other if yours isn’t listed.'
 
-  const description = text(formData, 'description')
+  // Windows line endings become plain ones, so lengths match what the User sees.
+  const description = text(formData, 'description').replaceAll('\r\n', '\n')
   if (!description) errors.description = 'Tell people what your Group is about.'
   else if (description.length > GROUP_LIMITS.description) {
     errors.description = `Keep the description to ${GROUP_LIMITS.description} characters.`

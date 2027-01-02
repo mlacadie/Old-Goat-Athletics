@@ -86,7 +86,7 @@ function VisibilityField({ group, error }: { group?: Group; error?: string }) {
           control={<Radio />}
           label={
             <VisibilityLabel title="Private">
-              People join with your invite link, or ask to join and you approve them. Only Members see more than your description.
+              People join with your invite link, or ask to join and you approve them. Only Members see Announcements, Events, and the Members list.
             </VisibilityLabel>
           }
         />

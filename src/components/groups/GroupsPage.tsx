@@ -22,6 +22,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import { colors } from '../../theme'
 import { signInPath } from '../../data/navLinks'
 import { ADD_GROUP_PATH } from '../../data/groups'
+import { DEFAULT_COUNTRY, REGIONS } from '../../data/places'
 import type { GroupListing } from '../../types/group'
 import GroupCard from './GroupCard'
 import SportPills from './SportPills'
@@ -36,13 +37,27 @@ function filterOptions(values: (string | undefined)[]): string[] {
   return [ALL, ...new Set(values.filter((value): value is string => Boolean(value)))]
 }
 
+/** "Massachusetts" for a Group in "MA", so people can search for either. Undefined outside the US and Canada. */
+function stateName({ state, country = DEFAULT_COUNTRY }: GroupListing): string | undefined {
+  return REGIONS[country]?.options.find((option) => option.code === state)?.name
+}
+
+/**
+ * Whether `query` starts a word of the Group's full state name ("kansas" isn't Arkansas). One or two
+ * letters are left to the abbreviation, so "ma" doesn't bring in Maine and Maryland.
+ */
+function matchesStateName(group: GroupListing, query: string): boolean {
+  if (query.length < 3) return false
+  return ` ${stateName(group) ?? ''}`.toLowerCase().includes(` ${query}`)
+}
+
 function matchesSearch(group: GroupListing, query: string) {
   if (!query) return true
   const haystack = [group.name, group.sport, group.city, group.state, ...group.tags]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
-  return haystack.includes(query)
+  return haystack.includes(query) || matchesStateName(group, query)
 }
 
 /** The Groups page. Each Group says whether the viewer owns it; `signedIn` decides where Add your Group goes. */

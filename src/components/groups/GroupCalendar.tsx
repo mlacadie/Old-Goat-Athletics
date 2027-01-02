@@ -21,7 +21,7 @@ import {
 import type { GroupEvent } from '../../types/group'
 import EventsTooltip from './EventsTooltip'
 import { dayLook, panelButtonSx, pastDayColor, stepButtonSx } from './styles'
-import { useGroupEvents } from './useGroupEvents'
+import { eventToPick, useGroupEvents } from './useGroupEvents'
 
 const WEEKDAYS = [
   { letter: 'S', name: 'Sunday' },
@@ -34,16 +34,16 @@ const WEEKDAYS = [
 ]
 
 /**
- * A day with Events, with their details in a tooltip. Upcoming days are buttons that show their first
- * Event (the first not cancelled, if any) in Next up; past days only take focus, for the tooltip. Same colors as the next two weeks
- * (see `dayLook`).
+ * A day with Events, with their details in a tooltip. Upcoming days (and last night, while its
+ * Event is still going) are buttons that show their `toPick` in Next up; past days only take focus, for
+ * the tooltip. Same colors as the next two weeks (see `dayLook`).
  */
 function EventDayButton({
   dateKey,
   day,
   dayEvents,
   isToday,
-  isPast,
+  toPick,
   selected,
   pressed,
   onPick,
@@ -52,7 +52,8 @@ function EventDayButton({
   day: number | null
   dayEvents: GroupEvent[]
   isToday: boolean
-  isPast: boolean
+  /** The Event that picking this day shows (see `eventToPick`). None: it's past. */
+  toPick: GroupEvent | undefined
   /** This day's Event is in Next up. */
   selected: boolean
   /** The viewer picked this day's Event (not just shown by default), for screen readers. */
@@ -68,7 +69,7 @@ function EventDayButton({
     fontWeight: 500,
     ...dayLook({
       isToday,
-      isPast,
+      isPast: !toPick,
       hasEvents: true,
       allCancelled: dayEvents.every((event) => event.cancelled),
       shown: selected,
@@ -76,7 +77,7 @@ function EventDayButton({
     transition: 'background-color 150ms cubic-bezier(0.22, 1, 0.36, 1)',
     '&:focus-visible': { outline: `2px solid ${colors.navy}`, outlineOffset: 2 },
   }
-  if (isPast) {
+  if (!toPick) {
     // Not a button, since it can't go in Next up: it takes focus only so keyboards reach the tooltip,
     // whose details describe it.
     return (
@@ -90,7 +91,7 @@ function EventDayButton({
   return (
     <EventsTooltip events={dayEvents} pickable>
       <ButtonBase
-        onClick={() => onPick(dayEvents.find((event) => !event.cancelled) ?? dayEvents[0])}
+        onClick={() => onPick(toPick)}
         aria-label={`${formatLongDay(dateKey)}: ${titles}`}
         aria-pressed={pressed}
         sx={sx}
@@ -106,6 +107,7 @@ function DayCell({
   cell,
   today,
   dayEvents,
+  toPick,
   selected,
   pressed,
   onPick,
@@ -113,6 +115,8 @@ function DayCell({
   cell: CalendarCell
   today: DateKey
   dayEvents: GroupEvent[] | undefined
+  /** The Event that picking this day shows (see `eventToPick`), if any. */
+  toPick: GroupEvent | undefined
   /** This day's Event is in Next up. */
   selected: boolean
   /** The viewer picked it (see `EventDayButton`). */
@@ -141,7 +145,7 @@ function DayCell({
           day={cell.day}
           dayEvents={dayEvents}
           isToday={isToday}
-          isPast={isPast}
+          toPick={toPick}
           selected={selected}
           pressed={pressed}
           onPick={onPick}
@@ -266,7 +270,7 @@ export default function GroupCalendar({
   initialOffset: number
   onDone: (pickedDate?: DateKey) => void
 }) {
-  const { today, events, loaded, shown, pickedId, pick, canManage, openEditor } = useGroupEvents()
+  const { today, events, loaded, shown, pickedId, canPick, pick, canManage, openEditor } = useGroupEvents()
   const [offset, setOffset] = useState(initialOffset)
   const headingId = useId()
   const start = monthStart(today, offset)
@@ -341,17 +345,21 @@ export default function GroupCalendar({
         <tbody>
           {weeks.map((week) => (
             <tr key={week[0].key}>
-              {week.map((cell) => (
-                <DayCell
-                  key={cell.key}
-                  cell={cell}
-                  today={today}
-                  dayEvents={cell.dateKey === null ? undefined : byDay.get(cell.dateKey)}
-                  selected={shown !== undefined && shown.date === cell.dateKey}
-                  pressed={pickedId !== undefined && shown?.date === cell.dateKey}
-                  onPick={pickAndClose}
-                />
-              ))}
+              {week.map((cell) => {
+                const dayEvents = cell.dateKey === null ? undefined : byDay.get(cell.dateKey)
+                return (
+                  <DayCell
+                    key={cell.key}
+                    cell={cell}
+                    today={today}
+                    dayEvents={dayEvents}
+                    toPick={dayEvents && eventToPick(dayEvents, canPick)}
+                    selected={shown !== undefined && shown.date === cell.dateKey}
+                    pressed={pickedId !== undefined && shown?.date === cell.dateKey}
+                    onPick={pickAndClose}
+                  />
+                )
+              })}
             </tr>
           ))}
         </tbody>
@@ -373,7 +381,7 @@ export default function GroupCalendar({
             <EventRow
               key={event.id}
               event={event}
-              isPast={event.date < today}
+              isPast={!canPick(event)}
               selected={event === shown}
               pressed={event.id === pickedId}
               onPick={() => pickAndClose(event)}

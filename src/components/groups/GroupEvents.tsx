@@ -49,9 +49,10 @@ export default function GroupEventsProvider({
   const [editor, setEditor] = useState<Editor>({ open: false, key: 0 })
 
   const next = events.find((event) => !event.cancelled && !eventIsOver(event, today, now))
+  const canPick = (event: GroupEvent) => event.date >= today || !eventIsOver(event, today, now)
   // A picked Event that was since deleted (or is now past) falls back to the next one. Past Events
   // never go in Next up: the strip and the Calendar show their details in a tooltip instead.
-  const shown = events.find((event) => event.id === pickedId && event.date >= today) ?? next
+  const shown = events.find((event) => event.id === pickedId && canPick(event)) ?? next
 
   return (
     <GroupEventsContext
@@ -63,6 +64,7 @@ export default function GroupEventsProvider({
         shownIsNext: shown !== undefined && shown === next,
         shownIsOver: shown !== undefined && eventIsOver(shown, today, now),
         pickedId: shown?.id === pickedId ? pickedId : undefined,
+        canPick,
         pick: setPickedId,
         canManage,
         openEditor: (event) => setEditor((current) => ({ open: true, event, key: current.key + 1 })),

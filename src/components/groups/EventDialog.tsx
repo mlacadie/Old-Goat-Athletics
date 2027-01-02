@@ -21,7 +21,7 @@ import type { DateKey } from '../../lib/calendar'
 import { EVENT_LIMITS, PAST_DATE_ERROR, type EventFormErrors } from '../../lib/eventForm'
 import type { GroupEvent } from '../../types/group'
 import ConfirmDialog from '../common/ConfirmDialog'
-import { initialWhen, isBeforeToday, setWhenFormData } from './eventWhen'
+import { initialWhen, isBefore, setWhenFormData } from './eventWhen'
 import EventWhenFields from './EventWhenFields'
 
 /** Which confirmation is open over the form, if any. */
@@ -29,7 +29,7 @@ type Confirming = 'cancel' | 'delete' | null
 
 /**
  * The Event form (design D), for the Owner and Site Admins: Title, Date, Starts, Ends (optional),
- * Location, and Details. Empty to add an Event, filled in to edit `event`, which also offers
+ * Location (optional), and Details (optional). Empty to add an Event, filled in to edit `event`, which also offers
  * Cancel this Event (or Restore Event) and Delete, each after asking. The page refreshes with the
  * change once the server saves. Fills the screen on phones.
  */
@@ -57,6 +57,9 @@ export default function EventDialog({
   const [isConfirming, startConfirmTransition] = useTransition()
   const busy = isSaving || isConfirming
 
+  // An Event from last night that's still going keeps its date, so the rest of it can be edited.
+  const minDate = event && event.date < today ? event.date : today
+
   const close = () => {
     if (!busy) onClose()
   }
@@ -64,7 +67,7 @@ export default function EventDialog({
   const handleSubmit = (submitted: FormEvent<HTMLFormElement>) => {
     submitted.preventDefault()
     // The picker only marks a past date red; stop here rather than save an Event nobody would see.
-    if (isBeforeToday(when, today)) {
+    if (isBefore(when, minDate)) {
       setErrors({ date: PAST_DATE_ERROR })
       return
     }
@@ -133,11 +136,10 @@ export default function EventDialog({
               placeholder="Track workout, 5K, holiday social…"
               slotProps={{ htmlInput: { maxLength: EVENT_LIMITS.title } }}
             />
-            <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={today} />
+            <EventWhenFields when={when} onChange={setWhen} errors={errors} minDate={minDate} />
             <TextField
               {...fieldProps('location')}
-              label="Location"
-              required
+              label="Location (optional)"
               fullWidth
               defaultValue={event?.location}
               slotProps={{ htmlInput: { maxLength: EVENT_LIMITS.location } }}
